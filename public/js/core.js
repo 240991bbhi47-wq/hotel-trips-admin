@@ -45,3 +45,52 @@ Object.assign(I18N.en, { cancel: 'Cancel', save: 'Save', confirm_yes: 'Yes, cont
   st_pending: 'Pending', st_confirmed: 'Confirmed', st_cancelled: 'Cancelled', st_completed: 'Completed', st_paid: 'Paid', st_refunded: 'Refunded', actions: 'Actions', edit: 'Edit', delete: 'Delete', add: 'Add', search: 'Search', all: 'All', name: 'Name', status: 'Status', date: 'Date', total: 'Total' });
 Object.assign(I18N.ar, { cancel: 'إلغاء', save: 'حفظ', confirm_yes: 'نعم، متابعة', login: 'تسجيل الدخول', email: 'البريد الإلكتروني', password: 'كلمة المرور', logout: 'تسجيل الخروج', loading: 'جاري التحميل…', err_invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', err_forbidden: 'ليس لديك صلاحية', err_not_found: 'غير موجود', err_server_error: 'خطأ في الخادم',
   st_pending: 'قيد الانتظار', st_confirmed: 'مؤكد', st_cancelled: 'ملغي', st_completed: 'مكتمل', st_paid: 'مدفوع', st_refunded: 'مسترد', actions: 'إجراءات', edit: 'تعديل', delete: 'حذف', add: 'إضافة', search: 'بحث', all: 'الكل', name: 'الاسم', status: 'الحالة', date: 'التاريخ', total: 'الإجمالي' });
+
+// ---------- form helpers ----------
+// field: {k, label(i18n key), type: text|number|date|select|textarea|image|checkbox, opts:[[value,label]], req, step, min, span}
+function formHtml(fields, v = {}) {
+  return `<div class="row">${fields.map(f => {
+    const val = v[f.k] ?? f.def ?? '';
+    const id = 'f_' + f.k;
+    let inp;
+    if (f.type === 'select') inp = `<select id="${id}" name="${f.k}">${f.opts.map(o => `<option value="${esc(o[0])}" ${String(o[0]) === String(val) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+    else if (f.type === 'textarea') inp = `<textarea id="${id}" name="${f.k}" rows="3">${esc(val)}</textarea>`;
+    else if (f.type === 'checkbox') inp = `<input id="${id}" name="${f.k}" type="checkbox" style="width:auto" ${val === 1 || val === true || (val === '' && f.def !== 0) ? 'checked' : ''}>`;
+    else if (f.type === 'image') inp = `<input id="${id}" name="${f.k}" type="text" value="${esc(val)}" placeholder="https://… / /uploads/…"><input type="file" accept="image/*" data-up="${id}" style="margin-top:6px">`;
+    else inp = `<input id="${id}" name="${f.k}" type="${f.type || 'text'}" value="${esc(val)}" ${f.req ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.min != null ? `min="${f.min}"` : ''} ${f.max != null ? `max="${f.max}"` : ''}>`;
+    return `<div class="field" style="${f.full ? 'flex-basis:100%' : ''}"><label for="${id}">${esc(t(f.label))}</label>${inp}</div>`;
+  }).join('')}</div>`;
+}
+function readForm(root, fields) {
+  const o = {};
+  for (const f of fields) {
+    const el = $('[name="' + f.k + '"]', root);
+    if (!el) continue;
+    o[f.k] = f.type === 'checkbox' ? (el.checked ? 1 : 0) : f.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
+  }
+  return o;
+}
+function wireUploads(root) {
+  $$('input[data-up]', root).forEach(inp => inp.addEventListener('change', async () => {
+    const f = inp.files[0]; if (!f) return;
+    const fd = new FormData(); fd.append('file', f);
+    const r = await fetch('/api/upload', { method: 'POST', body: fd, credentials: 'same-origin' });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { document.getElementById(inp.dataset.up).value = d.url; toast(t('uploaded')); } else toast(errMsg({ code: d.error }), true);
+  }));
+}
+// modal with a form; onSubmit(values) returns a promise, modal closes on success
+function formModal(title, fields, values, onSubmit, extra = '') {
+  return modal(`<h2>${esc(title)}</h2><form id="mf">${formHtml(fields, values)}${extra}<div class="err-msg" id="me"></div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>${esc(t('cancel'))}</button><button class="btn">${esc(t('save'))}</button></div></form>`, (bg, close) => {
+    wireUploads(bg);
+    $('#mf', bg).onsubmit = async (e) => {
+      e.preventDefault();
+      try { await onSubmit(readForm(bg, fields), bg); close(); } catch (er) { $('#me', bg).textContent = errMsg(er); }
+    };
+  });
+}
+const today = () => new Date().toISOString().slice(0, 10);
+const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
+Object.assign(I18N.en, { uploaded: 'Image uploaded', err_has_bookings: 'Cannot delete: it has bookings. Deactivate it instead.', err_name_and_city_required: 'Name and city are required', err_invalid_room: 'Check the room fields', err_invalid_trip: 'Check the trip fields', err_invalid_schedule: 'Check the schedule fields', err_invalid_file_type: 'Only JPG, PNG, WEBP or GIF images', err_no_availability: 'Not enough rooms available for those dates', err_no_seats: 'Not enough seats left', err_invalid_dates: 'Check-out must be after check-in', err_capacity_below_booked: 'Capacity is below the seats already booked' });
+Object.assign(I18N.ar, { uploaded: 'تم رفع الصورة', err_has_bookings: 'لا يمكن الحذف: عليه حجوزات. عطّله بدلاً من الحذف.', err_name_and_city_required: 'الاسم والمدينة مطلوبان', err_invalid_room: 'راجع بيانات الغرفة', err_invalid_trip: 'راجع بيانات الرحلة', err_invalid_schedule: 'راجع بيانات الموعد', err_invalid_file_type: 'صور JPG أو PNG أو WEBP أو GIF فقط', err_no_availability: 'لا توجد غرف كافية في هذه التواريخ', err_no_seats: 'لا توجد مقاعد كافية', err_invalid_dates: 'تاريخ المغادرة يجب أن يكون بعد الوصول', err_capacity_below_booked: 'السعة أقل من المقاعد المحجوزة' });

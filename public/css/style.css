@@ -76,3 +76,4 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
  .two{grid-template-columns:1fr}
 }
 .ico{width:20px;height:20px;flex-shrink:0}
+.row.tight{gap:6px}.row.tight>*{min-width:0;flex:none}
