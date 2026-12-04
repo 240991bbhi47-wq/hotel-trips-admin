@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+await p.addInitScript(() => localStorage.setItem('lang', 'ar'));
+await p.goto('http://localhost:3000/');
+await p.fill('input[name=email]', 'accountant@example.com'); await p.fill('input[name=password]', 'Demo@12345'); await p.click('button.btn');
+await p.waitForSelector('.sidebar'); await p.goto('http://localhost:3000/#/finance'); await p.reload();
+await p.waitForSelector('[data-t=rep]'); await p.click('[data-t=rep]'); await p.waitForSelector('#rc'); await p.waitForTimeout(500);
+await p.screenshot({ path: '/downloads/s5-report.png', fullPage: true });
+console.log('nav items for accountant:', await p.locator('.nav a').allInnerTexts());
+await b.close();
