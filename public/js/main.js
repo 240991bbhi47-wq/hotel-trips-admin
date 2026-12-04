@@ -5,10 +5,10 @@ const ICONS = {"dashboard": "<path d=\"M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10\"/>",
 const ic = (k) => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k] || ''}</svg>`;
 const NAV = [
   ['dashboard', 'dashboard', 'dashboard'], ['hotels', 'hotels', 'hotels'], ['trips', 'trips', 'trips'], ['bookings', 'bookings', 'bookings'],
-  ['customers', 'customers', 'customers'], ['finance', 'finance', 'payments'], ['users', 'users', '__admin'],
+  ['customers', 'customers', 'customers'], ['finance', 'finance', 'payments'], ['calendar', 'calendar', 'calendar'], ['pricing', 'pricing', 'pricing'], ['operations', 'operations', 'operations'], ['reviews', 'reviews', 'reviews'], ['users', 'users', '__admin'],
 ];
-Object.assign(I18N.en, { app_name: 'Hotels & Trips', nav_dashboard: 'Dashboard', nav_hotels: 'Hotels & Rooms', nav_trips: 'Trips', nav_bookings: 'Bookings', nav_customers: 'Customers', nav_finance: 'Finance', nav_users: 'Staff & Roles', role_admin: 'General manager', role_booking_agent: 'Booking agent', role_accountant: 'Accountant', lang_btn: 'العربية' });
-Object.assign(I18N.ar, { app_name: 'الفنادق والرحلات', nav_dashboard: 'لوحة القيادة', nav_hotels: 'الفنادق والغرف', nav_trips: 'الرحلات', nav_bookings: 'الحجوزات', nav_customers: 'العملاء', nav_finance: 'المالية', nav_users: 'الموظفون والصلاحيات', role_admin: 'مدير عام', role_booking_agent: 'مسؤول حجوزات', role_accountant: 'محاسب', lang_btn: 'English' });
+Object.assign(I18N.en, { alerts: 'Alerts', theme: 'Dark / light mode', close: 'Close', app_name: 'Hotels & Trips', nav_dashboard: 'Dashboard', nav_hotels: 'Hotels & Rooms', nav_trips: 'Trips', nav_bookings: 'Bookings', nav_customers: 'Customers', nav_finance: 'Finance', nav_users: 'Staff & Roles', role_admin: 'General manager', role_booking_agent: 'Booking agent', role_accountant: 'Accountant', lang_btn: 'العربية' });
+Object.assign(I18N.ar, { alerts: 'التنبيهات', theme: 'الوضع الليلي', close: 'إغلاق', app_name: 'الفنادق والرحلات', nav_dashboard: 'لوحة القيادة', nav_hotels: 'الفنادق والغرف', nav_trips: 'الرحلات', nav_bookings: 'الحجوزات', nav_customers: 'العملاء', nav_finance: 'المالية', nav_users: 'الموظفون والصلاحيات', role_admin: 'مدير عام', role_booking_agent: 'مسؤول حجوزات', role_accountant: 'محاسب', lang_btn: 'English' });
 
 function allowed(key, res) { return res === '__admin' ? window.ME.role === 'admin' : can(res, 'read'); }
 function route() { const h = (location.hash || '#/dashboard').slice(2).split('/')[0]; return window.PAGES[h] ? h : 'dashboard'; }
@@ -41,14 +41,22 @@ function renderApp() {
     <nav class="nav">${items.map(n => `<a href="#/${n[0]}" data-k="${n[0]}">${ic(n[1])} <span>${esc(t('nav_' + n[0]))}</span></a>`).join('')}</nav>
     <div class="side-foot"><div>${esc(ME.name)}</div><div>${esc(t('role_' + ME.role))}</div></div></aside>
     <div class="main"><header class="topbar"><button class="btn ghost burger" id="bg">☰</button><h1 id="title"></h1>
-    <button class="lang" id="lg">${esc(t('lang_btn'))}</button><button class="btn ghost sm" id="lo">${esc(t('logout'))}</button></header>
+    <button class="lang" id="al" title="${esc(t('alerts'))}">🔔<span id="alc" class="alc" hidden></span></button><button class="lang" id="th" title="${esc(t('theme'))}">◐</button><button class="lang" id="lg">${esc(t('lang_btn'))}</button><button class="btn ghost sm" id="lo">${esc(t('logout'))}</button></header>
     <main class="content" id="content"></main></div></div>`;
   $('#lg').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); renderApp(); };
   $('#lo').onclick = async () => { await api('/auth/logout', { method: 'POST' }); window.ME = null; renderLogin(); };
   $('#bg').onclick = () => $('#side').classList.toggle('open');
   $('#side').addEventListener('click', e => { if (e.target.closest('a')) $('#side').classList.remove('open'); });
+  $('#th').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('theme', d); document.documentElement.dataset.theme = d; if (route() === 'dashboard') renderPage(); };
+  $('#al').onclick = showAlerts; loadAlerts();
   renderPage();
 }
+async function loadAlerts() { try { const a = await api('/alerts'); window.ALERTS = a; const c = $('#alc'); if (c) { c.textContent = a.length; c.hidden = !a.length; } } catch { } }
+function showAlerts() {
+  const a = window.ALERTS || [];
+  modal(`<h2>${esc(t('alerts'))}</h2>${a.map(x => `<a href="${x.link}" data-close style="display:block;padding:10px;border-radius:8px;margin-bottom:6px;background:${x.level === 'bad' ? '#fee2e2' : x.level === 'warn' ? '#fef3c7' : '#e0f2fe'};color:#1e2a3b">${esc(t('al_' + x.type, { n: x.n, name: x.name }))}</a>`).join('') || `<p class="muted">${esc(t('al_none'))}</p>`}<div class="actions"><button class="btn ghost" data-close>${esc(t('close'))}</button></div>`);
+}
+setInterval(() => window.ME && loadAlerts(), 60000);
 window.addEventListener('hashchange', () => window.ME && renderPage());
 window.addEventListener('unauth', () => renderLogin());
 (async () => { try { window.ME = await api('/auth/me'); renderApp(); } catch { renderLogin(); } })();

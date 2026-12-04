@@ -6,6 +6,7 @@ const t = (k, vars) => { let s = (I18N[lang] && I18N[lang][k]) || I18N.en[k] || 
 const setLang = (l) => { lang = l; localStorage.setItem('lang', l); applyLang(); };
 const applyLang = () => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; };
 applyLang();
+document.documentElement.dataset.theme = localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 // pick the Arabic/English column from a record
 const loc = (o, f) => (lang === 'ar' && o[f + '_ar']) ? o[f + '_ar'] : o[f];
 const money = (n) => new Intl.NumberFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { style: 'currency', currency: window.CURRENCY || 'USD', maximumFractionDigits: 0 }).format(n || 0);

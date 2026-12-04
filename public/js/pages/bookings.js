@@ -35,21 +35,21 @@ Object.assign(I18N.ar, { b_new: 'حجز جديد', b_type: 'نوع الحجز', 
         <div class="row"><div class="field"><label>${esc(t('b_in'))}</label><input type="date" name="check_in" min="${td}" value="${td}"></div><div class="field"><label>${esc(t('b_out'))}</label><input type="date" name="check_out" min="${td}" value="${new Date(Date.now() + 864e5).toISOString().slice(0, 10)}"></div></div></div>
       <div id="trp" hidden><div class="row"><div class="field"><label>${esc(t('b_trip'))}</label><select name="trip">${ts.map(x => `<option value="${x.id}">${esc(loc(x, 'title'))}</option>`).join('')}</select></div>
         <div class="field"><label>${esc(t('b_date'))}</label><select name="trip_schedule_id"></select></div></div></div>
-      <div class="row"><div class="field"><label id="ql">${esc(t('b_qty_rooms'))}</label><input type="number" name="quantity" min="1" step="1" value="1"></div><div class="field"><label>${esc(t('b_notes'))}</label><input name="notes"></div></div>
+      <div class="row"><div class="field"><label id="ql">${esc(t('b_qty_rooms'))}</label><input type="number" name="quantity" min="1" step="1" value="1"></div><div class="field"><label>${esc(t('c_coupon'))}</label><input name="coupon_code" autocomplete="off"></div></div><div class="field"><label>${esc(t('b_notes'))}</label><input name="notes"></div>
       <div class="card" style="background:#f8fafc;margin-bottom:8px"><span class="muted">${esc(t('b_quote'))}:</span> <b id="qt">-</b> <span id="qe" style="color:var(--bad);margin-inline-start:8px"></span></div>
       <div class="err-msg" id="me"></div>
       <div class="actions"><button type="button" class="btn ghost" data-close>${esc(t('cancel'))}</button><button class="btn" id="sv">${esc(t('save'))}</button></div></form>`);
     const F = $('#bf', m.bg), g = (n) => F.elements[n];
     const fillRooms = () => { const h = hs.find(x => x.id == g('hotel').value); g('room_type_id').innerHTML = h ? h.rooms.map(r => `<option value="${r.id}">${esc(loc(r, 'name'))} · ${esc(money(r.price))}</option>`).join('') : ''; };
     const fillScheds = () => { const x = ts.find(y => y.id == g('trip').value); g('trip_schedule_id').innerHTML = x ? x.schedules.filter(s => s.start_date >= td).map(s => `<option value="${s.id}">${esc(s.start_date)} · ${num(s.free)} ${esc(t('free'))} · ${esc(money(s.effective_price))}</option>`).join('') : ''; };
-    const body = () => { const type = g('type').value; return type === 'hotel' ? { type, customer_id: +g('customer_id').value || null, room_type_id: +g('room_type_id').value, check_in: g('check_in').value, check_out: g('check_out').value, quantity: +g('quantity').value, notes: g('notes').value } : { type, customer_id: +g('customer_id').value || null, trip_schedule_id: +g('trip_schedule_id').value, quantity: +g('quantity').value, notes: g('notes').value }; };
+    const body = () => { const type = g('type').value; return type === 'hotel' ? { type, customer_id: +g('customer_id').value || null, room_type_id: +g('room_type_id').value, check_in: g('check_in').value, check_out: g('check_out').value, quantity: +g('quantity').value, coupon_code: g('coupon_code').value, notes: g('notes').value } : { type, customer_id: +g('customer_id').value || null, trip_schedule_id: +g('trip_schedule_id').value, quantity: +g('quantity').value, coupon_code: g('coupon_code').value, notes: g('notes').value }; };
     let qn = 0;
-    const quote = async () => { const n = ++qn; try { const r = await api('/bookings/quote', { method: 'POST', body: body() }); if (n !== qn) return; $('#qt', m.bg).textContent = r.ok ? money(r.total) : '-'; $('#qe', m.bg).textContent = r.ok ? '' : (errMsg({ code: r.error })); $('#sv', m.bg).disabled = !r.ok; } catch { } };
+    const quote = async () => { const n = ++qn; try { const r = await api('/bookings/quote', { method: 'POST', body: body() }); if (n !== qn) return; $('#qt', m.bg).textContent = r.ok ? money(r.total) + (r.discount ? ` (−${money(r.discount)})` : '') : '-'; $('#qe', m.bg).textContent = r.ok ? '' : (errMsg({ code: r.error })); $('#sv', m.bg).disabled = !r.ok; } catch { } };
     const sync = () => { const hot = g('type').value === 'hotel'; $('#hot', m.bg).hidden = !hot; $('#trp', m.bg).hidden = hot; $('#ql', m.bg).textContent = t(hot ? 'b_qty_rooms' : 'b_qty_seats'); };
     fillRooms(); fillScheds(); sync(); quote();
     g('hotel').onchange = () => { fillRooms(); quote(); }; g('trip').onchange = () => { fillScheds(); quote(); };
     g('type').onchange = () => { sync(); quote(); };
-    ['room_type_id', 'trip_schedule_id', 'check_in', 'check_out', 'quantity'].forEach(n => g(n).addEventListener('change', quote));
+    ['room_type_id', 'trip_schedule_id', 'check_in', 'check_out', 'quantity', 'coupon_code'].forEach(n => g(n).addEventListener('change', quote));
     F.onsubmit = async (e) => { e.preventDefault(); try { await api('/bookings', { method: 'POST', body: body() }); m.close(); toast(t('saved')); load(page); } catch (er) { $('#me', m.bg).textContent = errMsg(er); } };
   }
 

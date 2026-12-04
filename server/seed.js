@@ -52,4 +52,14 @@ db.tx(() => {
     } catch (e) { if (!e.status) throw e; }
   }
 });
+db.tx(() => {
+  db.run("INSERT INTO coupons(code,type,value,min_total,applies_to) VALUES ('WELCOME10','percent',10,0,'any'),('TRIP500','fixed',500,3000,'trip')");
+  db.run("INSERT INTO price_rules(name,target,start_date,end_date,percent) VALUES ('Winter high season','all_hotels',?,?,25),('Summer low season','all_trips',?,?,-15)", addDays(today(), 10), addDays(today(), 40), addDays(today(), 100), addDays(today(), 160));
+  db.run("INSERT INTO guides(name,phone,languages) VALUES ('Hassan Ali','+201001112223','Arabic, English'),('Mariam Adel','+201001112224','Arabic, English, German')");
+  db.run("INSERT INTO drivers(name,phone,license_no) VALUES ('Mahmoud Saad','+201001112225','L-10293'),('Tarek Gamal','+201001112226','L-55841')");
+  db.run("INSERT INTO vehicles(name,plate,seats) VALUES ('Mini bus','ABC 1234',14),('Van','XYZ 5678',8)");
+  const sc = db.all('SELECT id FROM trip_schedules WHERE start_date>=? ORDER BY start_date LIMIT 2', today());
+  if (sc[0]) db.run('INSERT INTO trip_assignments(trip_schedule_id,guide_id,driver_id,vehicle_id) VALUES (?,1,1,1)', sc[0].id);
+  db.run("INSERT INTO reviews(customer_id,target_type,target_id,kind,rating,comment) VALUES (1,'hotel',1,'review',5,'Great stay, friendly staff.'),(2,'trip',1,'review',4,'Good tour, a bit crowded.'),(3,'hotel',2,'complaint',NULL,'Air conditioning in the room was not working.')");
+});
 console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: Demo@12345');
