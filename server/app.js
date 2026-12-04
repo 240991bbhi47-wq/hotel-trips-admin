@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const db = require('./db');
-const { sign, cookieOpts, authenticate, need, permsFor, audit } = require('./auth');
+const { sign, cookieOpts, authenticate, need, can, permsFor, audit } = require('./auth');
 
 const app = express();
 app.disable('x-powered-by');
@@ -23,10 +23,10 @@ app.post('/api/auth/login', loginLimiter, (req, res) => {
   const ok = u ? bcrypt.compareSync(String(req.body.password || ''), u.password_hash) : bcrypt.compareSync('x', DUMMY);
   if (!ok) return res.status(401).json({ error: 'invalid_credentials' });
   res.cookie('token', sign(u), cookieOpts());
-  res.json({ id: u.id, name: u.name, email: u.email, role: u.role, perms: permsFor(u.role) });
+  res.json({ id: u.id, name: u.name, email: u.email, role: u.role, job_title: u.job_title, perms: permsFor(u) });
 });
 app.post('/api/auth/logout', (req, res) => { res.clearCookie('token', { path: '/' }); res.json({ ok: true }); });
-app.get('/api/auth/me', authenticate, (req, res) => res.json({ ...req.user, perms: permsFor(req.user.role) }));
+app.get('/api/auth/me', authenticate, (req, res) => { const { perms, ...u } = req.user; res.json({ ...u, perms: permsFor(req.user) }); });
 app.post('/api/auth/password', authenticate, (req, res) => {
   const u = db.get('SELECT * FROM users WHERE id=?', req.user.id);
   if (!bcrypt.compareSync(String(req.body.current || ''), u.password_hash)) return res.status(403).json({ error: 'invalid_credentials' });
@@ -49,7 +49,7 @@ const upload = multer({
 });
 app.use('/uploads', express.static(upDir, { setHeaders: r => r.setHeader('X-Content-Type-Options', 'nosniff') }));
 app.post('/api/upload', authenticate, (req, res, next) => {
-  if (!['admin'].includes(req.user.role)) return res.status(403).json({ error: 'forbidden' });
+  if (!can(req.user, 'hotels', 'write') && !can(req.user, 'trips', 'write')) return res.status(403).json({ error: 'forbidden' });
   upload.single('file')(req, res, e => e ? res.status(400).json({ error: e.message }) : res.json({ url: '/uploads/' + req.file.filename }));
 });
 
@@ -64,9 +64,10 @@ api.use('/customers', require('./routes/customers'));
 api.use('/', require('./routes/finance'));
 api.use('/', require('./routes/documents'));
 api.use('/', require('./routes/extras'));
-api.use('/users', (req, res, next) => req.user.role === 'admin' ? next() : res.status(403).json({ error: 'forbidden' }), require('./routes/users'));
+api.use('/tasks', require('./routes/tasks'));
+api.use('/users', (req, res, next) => can(req.user, 'users', 'read') ? next() : res.status(403).json({ error: 'forbidden' }), require('./routes/users'));
 api.get('/backup', (req, res) => {
-  if (req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });
+  if (!can(req.user, 'backup', 'read')) return res.status(403).json({ error: 'forbidden' });
   const f = path.join(require('os').tmpdir(), `backup-${Date.now()}.db`);
   db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
   audit(req, 'backup', 'database');

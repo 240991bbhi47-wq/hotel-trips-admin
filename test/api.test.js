@@ -131,3 +131,48 @@ test('rule-based booking assistant answers without any external AI service', asy
   const fallback = await ask('blah blah random');
   assert.ok(fallback.reply.length > 10);
 });
+
+test('staff tasks: assign to a user, work it, and per-user permissions', async () => {
+  const login = async (email) => {
+    const r = await fetch(base + '/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password: 'Passw0rd!x' }) });
+    return r.headers.get('set-cookie').split(';')[0];
+  };
+  // a housekeeping account: sees its own work, not the front office
+  const hk = await call('admin', 'POST', '/users', { name: 'Cleaner', email: 'hk@t.io', password: 'Passw0rd!x', role: 'housekeeping', job_title: 'Housekeeping' });
+  assert.equal(hk.status, 201, JSON.stringify(hk.body));
+  cookie.hk = await login('hk@t.io');
+  assert.equal((await call('hk', 'GET', '/tasks')).status, 200);
+  assert.equal((await call('hk', 'GET', '/bookings')).status, 403);
+  assert.equal((await call('hk', 'GET', '/users')).status, 403);
+
+  // only an assigner may hand work to someone else
+  assert.equal((await call('agent', 'POST', '/tasks', { title: 'x', assignee_id: hk.body.id })).status, 403);
+  const t = await call('admin', 'POST', '/tasks', { title: 'Clean room 12', assignee_id: hk.body.id, category: 'housekeeping', priority: 'high', due_date: today() });
+  assert.equal(t.status, 201, JSON.stringify(t.body));
+  assert.equal(t.body.assignee_name, 'Cleaner');
+  const mine = await call('hk', 'GET', '/tasks');
+  assert.ok(mine.body.some(x => x.id === t.body.id));
+  assert.equal((await call('agent', 'GET', '/tasks?scope=all')).status, 403);
+  assert.ok(!(await call('agent', 'GET', '/tasks')).body.some(x => x.id === t.body.id));
+  assert.equal((await call('agent', 'PATCH', `/tasks/${t.body.id}/status`, { status: 'done' })).status, 404);
+  assert.equal((await call('hk', 'PATCH', `/tasks/${t.body.id}/status`, { status: 'done' })).status, 200);
+  assert.equal((await call('hk', 'PATCH', `/tasks/${t.body.id}/status`, { status: 'nope' })).status, 400);
+  assert.equal((await call('hk', 'PATCH', `/tasks/${t.body.id}/assign`, { assignee_id: hk.body.id })).status, 403);
+  // the team view lists staff with their open task counts, without staff-page access
+  const team = await call('hk', 'GET', '/tasks/team');
+  assert.equal(team.status, 200);
+  assert.ok(team.body.find(u => u.email === 'hk@t.io'));
+  // a personal permission set replaces the role defaults for that one user
+  assert.equal((await call('admin', 'GET', '/users/catalog')).status, 200);
+  const agentId = (await call('admin', 'GET', '/users')).body.find(u => u.email === 'agent@t.io').id;
+  assert.equal((await call('admin', 'PATCH', `/users/${agentId}/perms`, { perms: { reports: ['read'] } })).status, 200);
+  assert.equal((await call('agent', 'GET', '/reports/sales')).status, 200);
+  assert.equal((await call('agent', 'GET', '/customers')).status, 403);
+  assert.equal((await call('agent', 'GET', '/auth/me')).body.perms.reports[0], 'read');
+  assert.equal((await call('admin', 'PATCH', `/users/${agentId}/perms`, { perms: null })).status, 200);
+  assert.equal((await call('agent', 'GET', '/customers')).status, 200);
+  // an admin cannot lock themselves out
+  const adminId = (await call('admin', 'GET', '/users')).body.find(u => u.email === 'admin@t.io').id;
+  assert.equal((await call('admin', 'PATCH', `/users/${adminId}/perms`, { perms: {} })).status, 409);
+  assert.equal((await call('admin', 'DELETE', `/tasks/${t.body.id}`)).status, 200);
+});

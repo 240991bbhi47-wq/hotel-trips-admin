@@ -1,6 +1,6 @@
 const r = require('express').Router();
 const db = require('../db');
-const { need } = require('../auth');
+const { need, can } = require('../auth');
 const { today, addDays } = require('../lib');
 
 r.get('/', need('dashboard', 'read'), (req, res) => {
@@ -36,7 +36,17 @@ r.get('/', need('dashboard', 'read'), (req, res) => {
   const totRooms = db.get('SELECT COALESCE(SUM(total_rooms),0) n FROM room_types rt JOIN hotels h ON h.id=rt.hotel_id WHERE h.active=1').n;
   const adr = hs.nights ? hs.rev / hs.nights : 0;
   const occRate = totRooms ? hs.nights / (totRooms * 30) : 0;
+  // the signed-in user's own work list
+  const myTasks = db.all(`SELECT id,title,status,priority,due_date,category FROM tasks
+    WHERE assignee_id=? AND status IN ('open','in_progress')
+    ORDER BY CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'normal' THEN 2 ELSE 3 END,
+      COALESCE(due_date,'9999-12-31'), id DESC LIMIT 6`, req.user.id);
+  const tc = db.get(`SELECT SUM(CASE WHEN status IN ('open','in_progress') THEN 1 ELSE 0 END) open,
+    SUM(CASE WHEN status IN ('open','in_progress') AND due_date IS NOT NULL AND due_date<? THEN 1 ELSE 0 END) overdue,
+    SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) done FROM tasks WHERE assignee_id=?`, t, req.user.id) || {};
   res.json({
+    finance: can(req.user, 'payments', 'read'),
+    myTasks, myTaskCounts: { open: tc.open || 0, overdue: tc.overdue || 0, done: tc.done || 0 },
     revenue, bookings: { active, cancelled: cnt.cancelled || 0, pending: cnt.pending || 0, confirmed: cnt.confirmed || 0, completed: cnt.completed || 0, total: Object.values(cnt).reduce((a, b) => a + b, 0) },
     occupancy, topTrips, revenueByMonth: months.map(m => ({ month: m, revenue: rev[m] || 0 })), recent, arrivals, departures,
     kpis: { adr, revpar: adr * occRate, occRate, roomNights: hs.nights },

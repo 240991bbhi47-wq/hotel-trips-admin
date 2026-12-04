@@ -151,6 +151,11 @@ r.get('/alerts', need('alerts', 'read'), (req, res) => {
   if (unpaid) out.push({ type: 'unpaid', level: 'warn', n: unpaid, link: '#/finance' });
   const comp = db.get("SELECT COUNT(*) n FROM reviews WHERE kind='complaint' AND status='open'").n;
   if (comp) out.push({ type: 'open_complaints', level: 'bad', n: comp, link: '#/reviews' });
+  // the signed-in user's own tasks
+  const mine = db.get(`SELECT SUM(CASE WHEN status IN ('open','in_progress') AND due_date IS NOT NULL AND due_date<? THEN 1 ELSE 0 END) late,
+    SUM(CASE WHEN status IN ('open','in_progress') AND due_date=? THEN 1 ELSE 0 END) today FROM tasks WHERE assignee_id=?`, td, td, req.user.id) || {};
+  if (mine.late) out.push({ type: 'my_late_tasks', level: 'bad', n: mine.late, link: '#/tasks' });
+  if (mine.today) out.push({ type: 'my_today_tasks', level: 'warn', n: mine.today, link: '#/tasks' });
   res.json(out);
 });
 module.exports = r;

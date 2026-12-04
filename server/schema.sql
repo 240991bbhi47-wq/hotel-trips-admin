@@ -5,7 +5,10 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT NOT NULL,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('admin','booking_agent','accountant')),
+  role TEXT NOT NULL CHECK (role IN ('admin','manager','booking_agent','reception','housekeeping','accountant','tour_guide')),
+  job_title TEXT,
+  phone TEXT,
+  perms TEXT,
   active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -187,3 +190,24 @@ CREATE TABLE IF NOT EXISTS charges (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_charges_book ON charges(booking_id);
+
+-- ===== staff tasks (work assigned to a specific user) =====
+CREATE TABLE IF NOT EXISTS tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL,
+  details TEXT,
+  category TEXT NOT NULL DEFAULT 'general' CHECK (category IN ('front_desk','housekeeping','finance','trips','sales','general')),
+  priority TEXT NOT NULL DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','in_progress','done','cancelled')),
+  assignee_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_by INTEGER REFERENCES users(id),
+  due_date TEXT,
+  booking_id INTEGER REFERENCES bookings(id) ON DELETE SET NULL,
+  room_type_id INTEGER REFERENCES room_types(id) ON DELETE SET NULL,
+  trip_schedule_id INTEGER REFERENCES trip_schedules(id) ON DELETE SET NULL,
+  note TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  completed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_assignee ON tasks(assignee_id, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_due ON tasks(due_date);

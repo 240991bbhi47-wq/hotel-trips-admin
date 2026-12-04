@@ -9,8 +9,16 @@ const pick = a => a[Math.floor(rnd() * a.length)];
 const img = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
 
 db.tx(() => {
-  for (const [n, e, r] of [['General Manager', 'admin@example.com', 'admin'], ['Booking Agent', 'agent@example.com', 'booking_agent'], ['Accountant', 'accountant@example.com', 'accountant']])
-    db.run('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)', n, e, bcrypt.hashSync('Demo@12345', 10), r);
+  for (const [n, e, r, job] of [
+    ['General Manager', 'admin@example.com', 'admin', 'مدير عام'],
+    ['Operations Manager', 'manager@example.com', 'manager', 'مدير تشغيل'],
+    ['Booking Agent', 'agent@example.com', 'booking_agent', 'مسؤول حجوزات'],
+    ['Front Desk', 'reception@example.com', 'reception', 'موظف استقبال'],
+    ['Housekeeping', 'housekeeping@example.com', 'housekeeping', 'مشرف تدبير منزلي'],
+    ['Accountant', 'accountant@example.com', 'accountant', 'محاسب'],
+    ['Tour Guide', 'guide@example.com', 'tour_guide', 'مرشد رحلات'],
+  ])
+    db.run('INSERT INTO users(name,email,password_hash,role,job_title) VALUES (?,?,?,?,?)', n, e, bcrypt.hashSync('Demo@12345', 10), r, job);
 
   const hotels = [
     ['Nile View Palace', 'قصر النيل', 'Cairo', 'Egypt', 5, 'photo-1566073771259-6a8506099945', 'Wifi,Pool,Spa,Breakfast'],
@@ -71,6 +79,26 @@ db.tx(() => {
   mk(rt1.id, addDays(today(), -2), today(), 'confirmed', addDays(today(), -2) + ' 14:00:00');
   if (a1) { db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a1, 'Airport transfer', 450); db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a1, 'Minibar', 180); }
   if (a2) db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a2, 'Laundry', 120);
+  // staff tasks: what each person has to do today
+  const uid = (e) => (db.get('SELECT id FROM users WHERE email=?', e) || {}).id;
+  const T = (title, cat, prio, who, due, status, extra = {}) => db.run(
+    `INSERT INTO tasks(title,details,category,priority,status,assignee_id,created_by,due_date,booking_id,room_type_id,completed_at)
+     VALUES (?,?,?,?,?,?,?,?,?,?,?)`, title, extra.details || null, cat, prio, status, uid(who), uid('manager@example.com'), due,
+    extra.booking_id || null, extra.room_type_id || null, status === 'done' ? addDays(today(), -1) + ' 16:20:00' : null);
+  T('تجهيز غرف الوصول قبل الظهر', 'housekeeping', 'high', 'housekeeping@example.com', today(), 'in_progress', { room_type_id: rt1.id, details: '3 غرف وصول اليوم - تنظيف كامل وتغيير المفروشات.' });
+  T('تسكين نزلاء اليوم ومراجعة أوراقهم', 'front_desk', 'urgent', 'reception@example.com', today(), 'open', { booking_id: a1 || null, details: 'مراجعة الجوازات وتسليم المفاتيح.' });
+  T('متابعة الحجوزات غير المؤكدة على الموقع', 'sales', 'high', 'agent@example.com', today(), 'open');
+  T('تسجيل مدفوعات الأسبوع في الدفتر', 'finance', 'normal', 'accountant@example.com', addDays(today(), 1), 'open');
+  T('تأكيد مرشد وسائق رحلة الأقصر', 'trips', 'high', 'manager@example.com', addDays(today(), 2), 'open');
+  T('صيانة التكييف في الغرفة 12', 'housekeeping', 'urgent', 'housekeeping@example.com', addDays(today(), -1), 'open', { details: 'الشكوى من العميل لسه مفتوحة.' });
+  T('الرد على شكوى التكييف وإبلاغ العميل', 'front_desk', 'high', 'reception@example.com', addDays(today(), -2), 'done');
+  T('تسليم فاتورة الشركة للعميل', 'finance', 'normal', 'accountant@example.com', addDays(today(), -3), 'done');
+  T('تحديث صور الغرف على الموقع', 'sales', 'low', 'agent@example.com', addDays(today(), 5), 'open');
+  T('جولة الأهرامات - تأكيد نقطة التجمع', 'trips', 'normal', 'guide@example.com', addDays(today(), 1), 'in_progress');
+  T('مراجعة مخزون المستلزمات', 'housekeeping', 'low', 'housekeeping@example.com', addDays(today(), 3), 'open');
+  T('إقفال حسابات الشهر الماضي', 'finance', 'high', 'accountant@example.com', addDays(today(), 4), 'open');
+  T('مراجعة تقرير الإشغال الأسبوعي', 'general', 'normal', 'admin@example.com', addDays(today(), 1), 'open');
+  T('اعتماد خطة عروض الشهر القادم', 'sales', 'high', 'admin@example.com', today(), 'open');
   db.run("UPDATE room_types SET hk_status='dirty' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 1)");
   db.run("UPDATE room_types SET hk_status='maintenance' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 5)");
 });

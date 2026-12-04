@@ -39,16 +39,42 @@ Configuration is by environment variables, see `.env.example` (currency, company
 | + | Front desk: check-in / check-out, housekeeping board, extra charges, meal plans | `routes/bookings.js`, `routes/hotels.js` |
 | + | Hotel KPIs: ADR, RevPAR, occupancy rate, arrivals and departures today | `routes/dashboard.js` |
 | + | Guest profile: nationality, ID/passport, VIP flag | `routes/customers.js` |
+| + | Staff tasks per user, team workload board, per-user permission editor | `routes/tasks.js`, `routes/users.js` |
 
-## Roles
+## Roles and per-user permissions
 
 | Role | Can do |
 |---|---|
 | General manager (`admin`) | Everything, including staff, hotels, trips, pricing, backup |
+| Operations manager (`manager`) | Everything day to day, including assigning tasks. No staff admin or backup |
 | Booking agent (`booking_agent`) | Bookings, customers, crews, reviews. Read-only hotels, trips, payments |
+| Reception (`reception`) | Check-in/out, bookings, customers, taking payments, housekeeping status |
+| Housekeeping (`housekeeping`) | Room status (clean / dirty / maintenance) and their own tasks only |
 | Accountant (`accountant`) | Payments and financial reports. Read-only bookings, customers, hotels, trips |
+| Tour guide (`tour_guide`) | Read-only trips, departures and crews, plus their own tasks |
 
-Permissions are enforced on the server for every API call, not only hidden in the UI.
+Every role is only a starting point: open **Staff & Roles -> Permissions** on any person and tick
+exactly what they may do (view / edit / assign, per screen). The personal set replaces the role
+defaults for that one user, and **Role defaults** puts them back. Permissions are enforced on the
+server for every API call, not only hidden in the UI - an unticked screen returns 403.
+
+## Staff tasks
+
+Work can be assigned to a specific person instead of floating around in chat.
+
+- **My tasks** (every employee): what is assigned to them, grouped by open / in progress / done,
+  with priority, due date and the related booking, room or trip. They move it along with
+  Start -> Done, and see overdue items in red.
+- **All tasks** (manager / general manager): the whole team's tasks, filterable by person and
+  status, with a **New task** form: title, details, type (front desk, housekeeping, finance,
+  trips, sales, general), priority (low to urgent), due date and an optional link to a booking,
+  room or trip.
+- **Team** (manager / general manager): one card per employee with their open / late / done counts,
+  a completion bar, their next tasks and a shortcut to assign more.
+- Tasks also appear on the dashboard ("My tasks"), in the notification drawer when they are due
+  today or overdue, and in the staff list as an open-task count.
+- Only someone allowed to assign can hand work to another person; everyone else can create tasks
+  for themselves and update the ones assigned to them.
 
 ## Security notes
 

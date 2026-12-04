@@ -72,7 +72,7 @@ r.put('/:id/rooms/:rid', need('hotels', 'write'), (req, res) => {
   res.json(withRooms(db.get('SELECT * FROM hotels WHERE id=?', req.params.id)));
 });
 // housekeeping status per room type: clean / dirty / maintenance
-r.patch('/:id/rooms/:rid/hk', (req, res, next) => (can(req.user.role, 'hotels', 'write') || can(req.user.role, 'bookings', 'write')) ? next() : res.status(403).json({ error: 'forbidden' }), (req, res) => {
+r.patch('/:id/rooms/:rid/hk', (req, res, next) => (can(req.user, 'housekeeping', 'write') || can(req.user, 'hotels', 'write') || can(req.user, 'bookings', 'write')) ? next() : res.status(403).json({ error: 'forbidden' }), (req, res) => {
   const rt = db.get('SELECT id FROM room_types WHERE id=? AND hotel_id=?', req.params.rid, req.params.id);
   if (!rt) return res.status(404).json({ error: 'not_found' });
   if (!['clean', 'dirty', 'maintenance'].includes(req.body.hk_status)) return res.status(400).json({ error: 'invalid_hk' });
