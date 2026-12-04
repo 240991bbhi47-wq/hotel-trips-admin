@@ -1,0 +1,55 @@
+// Demo data. WARNING: demo passwords are public - change them (or delete these users) before real use.
+const bcrypt = require('bcryptjs');
+const db = require('./db');
+const { priceBooking, newRef, today, addDays } = require('./lib');
+
+if (db.get('SELECT 1 x FROM users LIMIT 1') && !process.argv.includes('--force')) { console.log('Database not empty. Use --force to add demo data anyway.'); process.exit(0); }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(rnd() * a.length)];
+const img = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
+
+db.tx(() => {
+  for (const [n, e, r] of [['General Manager', 'admin@example.com', 'admin'], ['Booking Agent', 'agent@example.com', 'booking_agent'], ['Accountant', 'accountant@example.com', 'accountant']])
+    db.run('INSERT INTO users(name,email,password_hash,role) VALUES (?,?,?,?)', n, e, bcrypt.hashSync('Demo@12345', 10), r);
+
+  const hotels = [
+    ['Nile View Palace', 'قصر النيل', 'Cairo', 'Egypt', 5, 'photo-1566073771259-6a8506099945', 'Wifi,Pool,Spa,Breakfast'],
+    ['Red Sea Pearl Resort', 'لؤلؤة البحر الأحمر', 'Hurghada', 'Egypt', 5, 'photo-1520250497591-112f2f40a3f4', 'Beach,Pool,All inclusive'],
+    ['Alexandria Corniche Hotel', 'فندق كورنيش الإسكندرية', 'Alexandria', 'Egypt', 4, 'photo-1551882547-ff40c63fe5fa', 'Wifi,Sea view,Breakfast'],
+    ['Luxor Sands Inn', 'نزل رمال الأقصر', 'Luxor', 'Egypt', 3, 'photo-1564501049412-61c2a3083791', 'Wifi,Garden,Breakfast'],
+  ];
+  const rooms = [['Standard', 'عادية', 2, 80, 20], ['Deluxe', 'ديلوكس', 3, 130, 12], ['Suite', 'جناح', 4, 240, 5]];
+  for (const h of hotels) {
+    const id = Number(db.run('INSERT INTO hotels(name,name_ar,city,country,stars,image,amenities,description,description_ar) VALUES (?,?,?,?,?,?,?,?,?)', h[0], h[1], h[2], h[3], h[4], img(h[5]), h[6], 'Comfortable stay in the heart of ' + h[2] + '.', 'إقامة مريحة في قلب ' + h[2] + '.').lastInsertRowid);
+    for (const r of rooms) db.run('INSERT INTO room_types(hotel_id,name,name_ar,capacity,price,total_rooms) VALUES (?,?,?,?,?,?)', id, r[0], r[1], r[2], Math.round(r[3] * (0.6 + h[4] * 0.15) * 25), r[4]);
+  }
+  const trips = [
+    ['Pyramids & Sphinx Day Tour', 'جولة الأهرامات وأبو الهول', 'Giza', 1, 1100, 30, 'photo-1539650116574-8efeb43e2750'],
+    ['Luxor & Aswan 4 Days', 'الأقصر وأسوان 4 أيام', 'Luxor', 4, 8000, 20, 'photo-1568322445389-f64ac2515020'],
+    ['Diving in Hurghada', 'غوص في الغردقة', 'Hurghada', 2, 3700, 12, 'photo-1544551763-46a013bb70d5'],
+    ['Siwa Oasis Escape', 'واحة سيوة', 'Siwa', 3, 5200, 16, 'photo-1547234935-80c7145ec969'],
+  ];
+  for (const t of trips) {
+    const id = Number(db.run('INSERT INTO trips(title,title_ar,destination,duration_days,price,capacity,image,description,description_ar) VALUES (?,?,?,?,?,?,?,?,?)', t[0], t[1], t[2], t[3], t[4], t[5], img(t[6]), 'Guided package with transport and guide.', 'باقة بمرشد ومواصلات.').lastInsertRowid);
+    for (let i = -6; i < 8; i++) db.run('INSERT INTO trip_schedules(trip_id,start_date,capacity) VALUES (?,?,?)', id, addDays(today(), i * 12 + 3), t[5]);
+  }
+  const names = ['Ahmed Samir', 'Mona Adel', 'John Carter', 'Laura Schmidt', 'Omar Khaled', 'Sara Nabil', 'Youssef Hany', 'Nour Ali', 'Karim Fathy', 'Hana Mostafa', 'Marco Rossi', 'Dina Salah'];
+  names.forEach((n, i) => db.run('INSERT INTO customers(name,email,phone,nationality) VALUES (?,?,?,?)', n, `cust${i + 1}@example.com`, '+2010' + String(10000000 + i * 137), i % 3 ? 'Egypt' : 'Other'));
+  const rts = db.all('SELECT id FROM room_types'), scs = db.all('SELECT id FROM trip_schedules');
+  for (let i = 0; i < 90; i++) {
+    const hotel = rnd() < 0.6, st = pick(['confirmed', 'confirmed', 'confirmed', 'pending', 'cancelled', 'completed']);
+    const back = i < 24 ? Math.floor(rnd() * 4) : Math.floor(rnd() * 170) - 20;
+    const b = hotel ? { type: 'hotel', room_type_id: pick(rts).id, check_in: addDays(today(), -back), check_out: addDays(today(), -back + 1 + Math.floor(rnd() * 4)), quantity: 1 + Math.floor(rnd() * 2), status: st }
+      : { type: 'trip', trip_schedule_id: pick(scs).id, quantity: 1 + Math.floor(rnd() * 4), status: st };
+    try {
+      const total = priceBooking(b);
+      const id = Number(db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,trip_schedule_id,check_in,check_out,quantity,total,status,source,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+        newRef(b.type), 1 + Math.floor(rnd() * names.length), b.type, b.room_type_id || null, b.trip_schedule_id || null, b.check_in || null, b.check_out || null, b.quantity, total, st, 'admin', addDays(today(), -Math.max(back, 0) - 2) + ' 10:00:00').lastInsertRowid);
+      const cd = addDays(today(), -Math.max(back, 0) - 2) + ' 12:00:00';
+      if (st === 'confirmed' || st === 'completed') db.run('INSERT INTO payments(booking_id,amount,method,status,created_at) VALUES (?,?,?,?,?)', id, total, pick(['cash', 'card', 'transfer']), 'paid', cd);
+      else if (st === 'pending') db.run('INSERT INTO payments(booking_id,amount,method,status,created_at) VALUES (?,?,?,?,?)', id, Math.round(total / 3), 'cash', 'pending', cd);
+      else if (rnd() < 0.5) { db.run('INSERT INTO payments(booking_id,amount,method,status,created_at) VALUES (?,?,?,?,?)', id, Math.round(total / 2), 'card', 'paid', cd); db.run('INSERT INTO payments(booking_id,amount,method,status,created_at) VALUES (?,?,?,?,?)', id, Math.round(total / 2), 'card', 'refunded', cd); }
+    } catch (e) { if (!e.status) throw e; }
+  }
+});
+console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: Demo@12345');
