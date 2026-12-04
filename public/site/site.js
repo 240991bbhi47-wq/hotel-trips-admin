@@ -110,3 +110,48 @@ function drawAccount() {
 }
 $('#acc').onclick = () => { accOpen = !accOpen; drawAccount(); if (accOpen) accBox.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
 refreshMe();
+
+// ---------------- booking assistant (rule-based chat) ----------------
+Object.assign(I18N.en, { chat_title: 'Booking assistant', chat_sub: 'Instant answers · no waiting', chat_ph: 'Ask about hotels, prices, tours…', chat_open: 'Chat with us', chat_send: 'Send' });
+Object.assign(I18N.ar, { chat_title: 'مساعد الحجز', chat_sub: 'ردود فورية · بدون انتظار', chat_ph: 'اسأل عن الفنادق، الأسعار، الرحلات…', chat_open: 'كلّمنا', chat_send: 'إرسال' });
+const CHAT_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 01-9 8.5 9 9 0 01-4-.9L3 21l1.9-4.9A8.4 8.4 0 013 11.5a8.4 8.4 0 019-8.5 8.4 8.4 0 019 8.5z"/></svg>';
+const chatBtn = document.createElement('button');
+chatBtn.className = 'chat-fab'; chatBtn.type = 'button';
+chatBtn.innerHTML = `${CHAT_SVG}<span>${esc(t('chat_open'))}</span><span class="badge-dot"></span>`;
+const chatBox = document.createElement('section');
+chatBox.className = 'chat'; chatBox.hidden = true;
+chatBox.innerHTML = `<header><div class="av">${CHAT_SVG}</div><div><b>${esc(t('chat_title'))}</b><span>${esc(t('chat_sub'))}</span></div><button type="button" id="cx" aria-label="${esc(t('close'))}">✕</button></header>
+  <div class="body" id="cb"></div><div class="quick" id="cq"></div>
+  <form id="cf"><input name="m" placeholder="${esc(t('chat_ph'))}" autocomplete="off" maxlength="300"><button aria-label="${esc(t('chat_send'))}">➤</button></form>`;
+document.body.appendChild(chatBtn); document.body.appendChild(chatBox);
+const cbody = () => $('#cb'), cquick = () => $('#cq');
+let chatStarted = false;
+function pushMsg(text, me) {
+  const el = document.createElement('div'); el.className = 'msg ' + (me ? 'me' : 'bot'); el.textContent = text;
+  cbody().appendChild(el); cbody().scrollTop = cbody().scrollHeight;
+}
+function setQuick(list) {
+  cquick().innerHTML = (list || []).map(q => `<button type="button">${esc(q)}</button>`).join('');
+  $$('button', cquick()).forEach(b => b.onclick = () => sendChat(b.textContent));
+}
+function typing(on) {
+  let d = $('#typing');
+  if (on && !d) { d = document.createElement('div'); d.id = 'typing'; d.className = 'msg bot dots'; d.innerHTML = '<i></i><i></i><i></i>'; cbody().appendChild(d); cbody().scrollTop = cbody().scrollHeight; }
+  if (!on && d) d.remove();
+}
+async function sendChat(text) {
+  const v = String(text || '').trim(); if (!v) return;
+  pushMsg(v, true); setQuick([]); typing(true);
+  try {
+    const r = await pub('/chat', { message: v, lang });
+    await new Promise(res => setTimeout(res, 420));
+    typing(false); pushMsg(r.reply, false); setQuick(r.quick);
+  } catch (err) { typing(false); pushMsg(t('no_cap'), false); }
+}
+$('#cf').onsubmit = (e) => { e.preventDefault(); const inp = e.target.elements.m; const v = inp.value; inp.value = ''; sendChat(v); };
+$('#cx').onclick = () => { chatBox.hidden = true; };
+chatBtn.onclick = () => {
+  chatBox.hidden = !chatBox.hidden;
+  if (!chatBox.hidden && !chatStarted) { chatStarted = true; sendChat(lang === 'ar' ? 'مرحبا' : 'hello'); }
+  if (!chatBox.hidden) setTimeout(() => $('#cf input').focus(), 150);
+};

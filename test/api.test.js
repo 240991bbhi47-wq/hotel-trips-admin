@@ -114,3 +114,20 @@ test('customer accounts: register, login, my bookings, cancel, invoice', async (
   const ck2 = other.set.split(';')[0];
   assert.equal((await p(`/invoice/${mine.body.bookings[0].id}`, null, ck2)).status, 404);
 });
+test('rule-based booking assistant answers without any external AI service', async () => {
+  const ask = (message, lang = 'ar') => fetch(base + '/api/public/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message, lang }) }).then(r => r.json());
+  const hello = await ask('');
+  assert.ok(hello.reply && hello.quick.length >= 4);
+  const hotels = await ask('عايز فندق في القاهرة');
+  assert.ok(/EGP/.test(hotels.reply));
+  const prices = await ask('الأسعار كام؟');
+  assert.ok(/EGP/.test(prices.reply) && !prices.reply.includes('{cur}'));
+  const avail = await ask('متاح الليلة؟');
+  assert.ok(avail.reply.length > 20);
+  const trips = await ask('عندكم رحلات؟');
+  assert.ok(trips.reply.length > 20);
+  const en = await ask('how much is a room', 'en');
+  assert.ok(/EGP/.test(en.reply));
+  const fallback = await ask('blah blah random');
+  assert.ok(fallback.reply.length > 10);
+});

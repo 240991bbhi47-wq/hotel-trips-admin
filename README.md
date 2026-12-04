@@ -65,6 +65,10 @@ Payments are manual records (cash, card, transfer, online) with status paid / pe
 
 The customer site at `/site/` has a hero with a date/guests search, hotel and trip cards, guest reviews and a booking modal that pre-fills the searched dates. Search results (`/api/public/search`) only return room types that are free for the whole stay, priced for those exact nights (seasonal rules included). Bookings are created as `pending` with source `website`, so they appear in the admin and in the alerts bell. Emails (received / confirmed / cancelled) are sent only when `SMTP_HOST` is set; otherwise they are logged to the console.
 
+## Booking assistant (rule-based chat)
+
+The customer site has a chat bubble ("مساعد الحجز" / "Booking assistant") that answers in Arabic and English with no external AI service and no API key: hotels and rates by city, room and tour prices, tonight's availability, how to book, invoices, cancelling a pending request, meal plans, reviews and contact details. Rules and replies live in `server/routes/public.js` (`POST /api/public/chat`); quick-reply chips come back with each answer. It reads the live database, so prices and availability match the admin. Extend it by adding keywords to the `has(...)` checks and a reply in `CHAT_T`.
+
 ## Customer accounts (site)
 
 Customers can create an account on the customer site (`حسابي` / "My account" in the header): register with name, phone, email and a password (stored hashed with bcrypt), sign in, sign out, and see their own bookings with statuses, totals and paid amounts. They can cancel a booking while it is still `pending` and open/print its invoice. Bookings made while signed in attach to the account automatically. Customer accounts are separate from staff users: `customers.password_hash` plus a 30-day `ctoken` cookie; staff permissions are unchanged.
