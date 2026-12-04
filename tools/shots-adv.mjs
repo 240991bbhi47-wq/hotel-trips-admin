@@ -1,0 +1,26 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+async function login(p) { await p.goto('http://localhost:3000/'); await p.fill('input[name=email]', 'admin@example.com'); await p.fill('input[name=password]', 'Demo@12345'); await p.click('button.btn'); await p.waitForSelector('.sidebar'); }
+let p = await b.newPage({ viewport: { width: 1366, height: 900 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+await p.addInitScript(() => localStorage.setItem('lang', 'ar'));
+await login(p); await p.waitForTimeout(1900);
+await p.screenshot({ path: '/downloads/adv-dash-desktop.png', fullPage: true });
+await p.keyboard.press('Control+k'); await p.waitForTimeout(500);
+await p.fill('#pq', 'حجز'); await p.waitForTimeout(300);
+await p.screenshot({ path: '/downloads/adv-palette.png' });
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+await p.click('#al'); await p.waitForTimeout(800);
+await p.screenshot({ path: '/downloads/adv-drawer.png' });
+await p.mouse.click(20, 20); await p.waitForTimeout(300);
+await p.goto('http://localhost:3000/#/bookings'); await p.reload(); await p.waitForSelector('tbody tr'); await p.waitForTimeout(900);
+await p.screenshot({ path: '/downloads/adv-bookings.png' });
+await p.close();
+p = await b.newPage({ viewport: { width: 390, height: 844 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+await p.addInitScript(() => localStorage.setItem('lang', 'ar'));
+await login(p); await p.waitForTimeout(1900);
+await p.screenshot({ path: '/downloads/adv-dash-mobile.png', fullPage: true });
+await p.click('#al'); await p.waitForTimeout(800);
+await p.screenshot({ path: '/downloads/adv-drawer-mobile.png' });
+await p.close(); await b.close(); console.log('DONE');

@@ -41,6 +41,21 @@ function modal(html, onMount) {
 }
 function confirmBox(msg) { return new Promise(res => { const m = modal(`<p>${esc(msg)}</p><div class="actions"><button class="btn ghost" data-close>${esc(t('cancel'))}</button><button class="btn danger" id="ok">${esc(t('confirm_yes'))}</button></div>`, (bg, close) => { $('#ok', bg).onclick = () => { close(); res(true); }; $$('[data-close]', bg).forEach(b => b.addEventListener('click', () => res(false))); }); }); }
 const badge = (s) => `<span class="badge ${esc(s)}">${esc(t('st_' + s))}</span>`;
+// shared empty state: icon key, title, optional hint
+const emptyState = (icon, title, sub) => `<div class="empty-state"><div class="ec">${window.ic ? ic(icon) : ''}</div><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+window.emptyState = emptyState;
+// tiny inline sparkline for KPI cards
+function sparkline(values, color = 'var(--primary)') {
+  const v = (values || []).filter(n => isFinite(n));
+  if (v.length < 2) return '';
+  const min = Math.min(...v), max = Math.max(...v), span = max - min || 1, w = 100, h = 30;
+  const pts = v.map((n, i) => [i * w / (v.length - 1), h - ((n - min) / span) * (h - 4) - 2]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  const area = d + ` L${w} ${h} L0 ${h} Z`;
+  const id = 'sp' + Math.random().toString(36).slice(2, 7);
+  return `<div class="spark"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".35"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs><path d="${area}" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`;
+}
+window.sparkline = sparkline;
 
 Object.assign(I18N.en, { cancel: 'Cancel', save: 'Save', confirm_yes: 'Yes, continue', login: 'Sign in', email: 'Email', password: 'Password', logout: 'Sign out', loading: 'Loading…', err_invalid_credentials: 'Wrong email or password', err_forbidden: 'You do not have permission', err_not_found: 'Not found', err_server_error: 'Server error',
   st_pending: 'Pending', st_confirmed: 'Confirmed', st_cancelled: 'Cancelled', st_completed: 'Completed', st_paid: 'Paid', st_refunded: 'Refunded', actions: 'Actions', edit: 'Edit', delete: 'Delete', add: 'Add', search: 'Search', all: 'All', name: 'Name', status: 'Status', date: 'Date', total: 'Total' });
