@@ -63,6 +63,7 @@ api.use('/bookings', require('./routes/bookings'));
 api.use('/customers', require('./routes/customers'));
 api.use('/', require('./routes/finance'));
 api.use('/', require('./routes/documents'));
+api.use('/', require('./routes/extras'));
 api.use('/users', (req, res, next) => req.user.role === 'admin' ? next() : res.status(403).json({ error: 'forbidden' }), require('./routes/users'));
 api.get('/backup', (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });

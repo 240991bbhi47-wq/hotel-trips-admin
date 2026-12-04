@@ -1,7 +1,7 @@
 const r = require('express').Router();
 const db = require('../db');
 const { need, audit } = require('../auth');
-const { priceBooking, newRef, paidFor } = require('../lib');
+const { priceDetail, newRef, paidFor } = require('../lib');
 
 const SELECT = `SELECT b.*, c.name customer_name, c.phone customer_phone, c.email customer_email,
   h.name hotel_name, h.name_ar hotel_name_ar, rt.name room_name, rt.name_ar room_name_ar,
@@ -24,8 +24,8 @@ r.get('/', need('bookings', 'read'), (req, res) => {
 r.post('/quote', need('bookings', 'read'), (req, res) => {
   const b = req.body || {};
   try {
-    const total = priceBooking({ ...b, status: 'pending' }, Number(b.exclude_id || 0));
-    res.json({ ok: true, total });
+    const d = priceDetail({ ...b, status: 'pending' }, Number(b.exclude_id || 0));
+    res.json({ ok: true, ...d });
   } catch (e) { if (e.status) return res.json({ ok: false, error: e.error }); throw e; }
 });
 r.get('/:id', need('bookings', 'read'), (req, res) => {
@@ -40,10 +40,10 @@ r.post('/', need('bookings', 'write'), (req, res) => {
   if (!db.get('SELECT id FROM customers WHERE id=?', b.customer_id)) return res.status(400).json({ error: 'customer_not_found' });
   const status = STATUSES.includes(b.status) ? b.status : 'pending';
   const id = db.tx(() => {
-    const total = priceBooking({ ...b, status });
-    const info = db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,trip_schedule_id,check_in,check_out,quantity,total,status,source,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+    const pd = priceDetail({ ...b, status });
+    const info = db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,trip_schedule_id,check_in,check_out,quantity,subtotal,discount,coupon_code,total,status,source,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       newRef(b.type), b.customer_id, b.type, b.type === 'hotel' ? b.room_type_id : null, b.type === 'trip' ? b.trip_schedule_id : null,
-      b.type === 'hotel' ? b.check_in : null, b.type === 'hotel' ? b.check_out : null, Number(b.quantity || 1), total, status, 'admin', b.notes ? String(b.notes).slice(0, 1000) : null);
+      b.type === 'hotel' ? b.check_in : null, b.type === 'hotel' ? b.check_out : null, Number(b.quantity || 1), pd.subtotal, pd.discount, pd.coupon_code, pd.total, status, 'admin', b.notes ? String(b.notes).slice(0, 1000) : null);
     return Number(info.lastInsertRowid);
   });
   audit(req, 'create', 'booking', id);
@@ -55,9 +55,9 @@ r.put('/:id', need('bookings', 'write'), (req, res) => {
   if (!cur) return res.status(404).json({ error: 'not_found' });
   const m = { ...cur, ...req.body, type: cur.type, id: cur.id };
   db.tx(() => {
-    const total = priceBooking(m, cur.id);
-    db.run('UPDATE bookings SET check_in=?,check_out=?,quantity=?,total=?,notes=?,room_type_id=?,trip_schedule_id=? WHERE id=?',
-      cur.type === 'hotel' ? m.check_in : null, cur.type === 'hotel' ? m.check_out : null, Number(m.quantity), total, m.notes ? String(m.notes).slice(0, 1000) : null,
+    const pd = priceDetail(m, cur.id);
+    db.run('UPDATE bookings SET check_in=?,check_out=?,quantity=?,subtotal=?,discount=?,coupon_code=?,total=?,notes=?,room_type_id=?,trip_schedule_id=? WHERE id=?',
+      cur.type === 'hotel' ? m.check_in : null, cur.type === 'hotel' ? m.check_out : null, Number(m.quantity), pd.subtotal, pd.discount, pd.coupon_code, pd.total, m.notes ? String(m.notes).slice(0, 1000) : null,
       cur.type === 'hotel' ? m.room_type_id : null, cur.type === 'trip' ? m.trip_schedule_id : null, cur.id);
   });
   audit(req, 'update', 'booking', cur.id);
@@ -70,7 +70,7 @@ r.patch('/:id/status', need('bookings', 'write'), (req, res) => {
   if (!cur) return res.status(404).json({ error: 'not_found' });
   if (!STATUSES.includes(st)) return res.status(400).json({ error: 'invalid_status' });
   db.tx(() => {
-    if (['pending', 'confirmed'].includes(st) && !['pending', 'confirmed'].includes(cur.status)) priceBooking({ ...cur, status: st }, cur.id); // re-reserve capacity
+    if (['pending', 'confirmed'].includes(st) && !['pending', 'confirmed'].includes(cur.status)) priceDetail({ ...cur, status: st }, cur.id); // re-reserve capacity
     db.run('UPDATE bookings SET status=? WHERE id=?', st, cur.id);
   });
   audit(req, 'status:' + st, 'booking', cur.id);

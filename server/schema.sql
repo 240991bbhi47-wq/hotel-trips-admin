@@ -119,3 +119,60 @@ CREATE INDEX IF NOT EXISTS idx_book_cust ON bookings(customer_id);
 CREATE INDEX IF NOT EXISTS idx_book_status ON bookings(status);
 CREATE INDEX IF NOT EXISTS idx_book_room ON bookings(room_type_id, check_in, check_out);
 CREATE INDEX IF NOT EXISTS idx_pay_book ON payments(booking_id);
+
+-- ===== extras: pricing, operations, feedback =====
+CREATE TABLE IF NOT EXISTS coupons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('percent','fixed')),
+  value REAL NOT NULL CHECK (value > 0),
+  min_total REAL NOT NULL DEFAULT 0,
+  applies_to TEXT NOT NULL DEFAULT 'any' CHECK (applies_to IN ('any','hotel','trip')),
+  valid_from TEXT,
+  valid_to TEXT,
+  max_uses INTEGER,
+  active INTEGER NOT NULL DEFAULT 1
+);
+-- seasonal pricing: percent adjustment (+30 = high season, -15 = low season) for a date range
+CREATE TABLE IF NOT EXISTS price_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  target TEXT NOT NULL CHECK (target IN ('all_hotels','all_trips','room_type','trip')),
+  target_id INTEGER,
+  start_date TEXT NOT NULL,
+  end_date TEXT NOT NULL,
+  percent REAL NOT NULL CHECK (percent > -100 AND percent <= 500),
+  active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS guides (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, languages TEXT, active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS drivers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, phone TEXT, license_no TEXT, active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS vehicles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, plate TEXT, seats INTEGER NOT NULL DEFAULT 4 CHECK (seats > 0), active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS trip_assignments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  trip_schedule_id INTEGER NOT NULL UNIQUE REFERENCES trip_schedules(id) ON DELETE CASCADE,
+  guide_id INTEGER REFERENCES guides(id) ON DELETE SET NULL,
+  driver_id INTEGER REFERENCES drivers(id) ON DELETE SET NULL,
+  vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE SET NULL,
+  notes TEXT
+);
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_id INTEGER NOT NULL REFERENCES customers(id),
+  booking_id INTEGER REFERENCES bookings(id) ON DELETE SET NULL,
+  target_type TEXT NOT NULL CHECK (target_type IN ('hotel','trip')),
+  target_id INTEGER NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'review' CHECK (kind IN ('review','complaint')),
+  rating INTEGER CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','resolved','hidden')),
+  reply TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_rules_dates ON price_rules(start_date, end_date);
+CREATE INDEX IF NOT EXISTS idx_reviews_target ON reviews(target_type, target_id);

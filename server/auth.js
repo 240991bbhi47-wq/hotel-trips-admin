@@ -19,10 +19,12 @@ const PERMS = {
   booking_agent: {
     dashboard: ['read'], hotels: ['read'], trips: ['read'],
     bookings: ['read', 'write'], customers: ['read', 'write'], payments: ['read'],
+    coupons: ['read'], pricing: ['read'], operations: ['read', 'write'], reviews: ['read', 'write'], calendar: ['read'], alerts: ['read'],
   },
   accountant: {
     dashboard: ['read'], hotels: ['read'], trips: ['read'], bookings: ['read'],
     customers: ['read'], payments: ['read', 'write'], reports: ['read'],
+    coupons: ['read'], pricing: ['read'], calendar: ['read'], alerts: ['read'], reviews: ['read'],
   },
 };
 function can(role, resource, action) {
