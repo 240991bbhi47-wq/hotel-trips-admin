@@ -1,0 +1,23 @@
+digraph ERD {
+  rankdir=LR; node [shape=record, fontname="Helvetica", fontsize=10, style=filled, fillcolor="#eef2ff", color="#6366f1"]; edge [color="#64748b", fontsize=9, fontname="Helvetica"];
+  users [label="{users|id PK\lname\lemail UNIQUE\lpassword_hash\lrole (admin/booking_agent/accountant)\lactive\l}"];
+  audit_log [label="{audit_log|id PK\luser_id FK\laction, entity, entity_id\lcreated_at\l}"];
+  hotels [label="{hotels|id PK\lname, name_ar, city, country\lstars, description, amenities\limage, active\l}"];
+  room_types [label="{room_types|id PK\lhotel_id FK\lname, name_ar, capacity\lprice, total_rooms\limage\l}"];
+  trips [label="{trips|id PK\ltitle, title_ar, destination\lduration_days, price, capacity\limage, active\l}"];
+  trip_schedules [label="{trip_schedules|id PK\ltrip_id FK\lstart_date, capacity, price?\l}"];
+  customers [label="{customers|id PK\lname, email, phone\lnationality, notes\l}"];
+  bookings [label="{bookings|id PK\lref UNIQUE\lcustomer_id FK\ltype (hotel/trip)\lroom_type_id FK?\ltrip_schedule_id FK?\lcheck_in, check_out, quantity\lsubtotal, discount, coupon_code, total\lstatus, source\l}", fillcolor="#fef3c7", color="#d97706"];
+  payments [label="{payments|id PK\lbooking_id FK\lamount, method\lstatus (paid/pending/refunded)\l}", fillcolor="#dcfce7", color="#16a34a"];
+  coupons [label="{coupons|id PK\lcode UNIQUE, type, value\lmin_total, applies_to\lvalid_from/to, max_uses\l}"];
+  price_rules [label="{price_rules|id PK\lname, target, target_id\lstart_date, end_date, percent\l}"];
+  guides [label="{guides|id PK\lname, phone, languages\l}"]; drivers [label="{drivers|id PK\lname, phone, license_no\l}"]; vehicles [label="{vehicles|id PK\lname, plate, seats\l}"];
+  trip_assignments [label="{trip_assignments|id PK\ltrip_schedule_id FK UNIQUE\lguide_id, driver_id, vehicle_id FK\l}"];
+  reviews [label="{reviews|id PK\lcustomer_id FK, booking_id FK?\ltarget_type, target_id\lkind, rating, comment\lstatus, reply\l}"];
+  hotels -> room_types [label="1..n"]; trips -> trip_schedules [label="1..n"];
+  customers -> bookings [label="1..n"]; room_types -> bookings [label="0..n"]; trip_schedules -> bookings [label="0..n"];
+  bookings -> payments [label="1..n"]; users -> audit_log [label="1..n"];
+  trip_schedules -> trip_assignments [label="1..1"]; guides -> trip_assignments; drivers -> trip_assignments; vehicles -> trip_assignments;
+  customers -> reviews [label="1..n"]; bookings -> reviews [style=dashed];
+  coupons -> bookings [style=dashed, label="coupon_code"]; price_rules -> room_types [style=dashed, label="seasonal %"]; price_rules -> trips [style=dashed];
+}

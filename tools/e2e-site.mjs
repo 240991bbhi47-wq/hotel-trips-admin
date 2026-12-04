@@ -1,0 +1,13 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+await p.addInitScript(() => localStorage.setItem('lang', 'ar'));
+await p.goto('http://localhost:3000/site/'); await p.waitForSelector('[data-h]');
+await p.screenshot({ path: '/downloads/site-home.png' });
+await p.click('[data-h]'); await p.waitForSelector('#bf'); await p.fill('input[name=name]', 'Test User'); await p.fill('input[name=email]', 'test@example.com'); await p.fill('input[name=phone]', '+201000000000'); await p.waitForTimeout(500);
+await p.screenshot({ path: '/downloads/site-book.png' });
+await p.click('#sv'); await p.waitForSelector('.ok-box'); await p.waitForTimeout(300);
+console.log(await p.locator('.ok-box').innerText());
+await p.screenshot({ path: '/downloads/site-done.png' });
+await b.close();

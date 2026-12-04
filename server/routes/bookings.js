@@ -2,6 +2,7 @@ const r = require('express').Router();
 const db = require('../db');
 const { need, audit } = require('../auth');
 const { priceDetail, newRef, paidFor } = require('../lib');
+const { notifyBooking } = require('../mailer');
 
 const SELECT = `SELECT b.*, c.name customer_name, c.phone customer_phone, c.email customer_email,
   h.name hotel_name, h.name_ar hotel_name_ar, rt.name room_name, rt.name_ar room_name_ar,
@@ -74,6 +75,7 @@ r.patch('/:id/status', need('bookings', 'write'), (req, res) => {
     db.run('UPDATE bookings SET status=? WHERE id=?', st, cur.id);
   });
   audit(req, 'status:' + st, 'booking', cur.id);
+  if (['confirmed', 'cancelled'].includes(st) && st !== cur.status) notifyBooking(cur.id, st);
   res.json(db.get(`${SELECT} WHERE b.id=?`, cur.id));
 });
 r.delete('/:id', need('bookings', 'write'), (req, res) => {
