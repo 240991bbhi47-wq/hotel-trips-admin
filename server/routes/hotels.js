@@ -1,6 +1,6 @@
 const r = require('express').Router();
 const db = require('../db');
-const { need, audit } = require('../auth');
+const { need, audit, can } = require('../auth');
 const { roomsFree, today, addDays } = require('../lib');
 
 const str = (v, max = 2000) => (v == null ? null : String(v).trim().slice(0, max));
@@ -70,6 +70,15 @@ r.put('/:id/rooms/:rid', need('hotels', 'write'), (req, res) => {
   db.run(`UPDATE room_types SET name=?,name_ar=?,description=?,capacity=?,price=?,total_rooms=?,amenities=?,image=? WHERE id=?`, ...v, rt.id);
   audit(req, 'update', 'room_type', rt.id);
   res.json(withRooms(db.get('SELECT * FROM hotels WHERE id=?', req.params.id)));
+});
+// housekeeping status per room type: clean / dirty / maintenance
+r.patch('/:id/rooms/:rid/hk', (req, res, next) => (can(req.user.role, 'hotels', 'write') || can(req.user.role, 'bookings', 'write')) ? next() : res.status(403).json({ error: 'forbidden' }), (req, res) => {
+  const rt = db.get('SELECT id FROM room_types WHERE id=? AND hotel_id=?', req.params.rid, req.params.id);
+  if (!rt) return res.status(404).json({ error: 'not_found' });
+  if (!['clean', 'dirty', 'maintenance'].includes(req.body.hk_status)) return res.status(400).json({ error: 'invalid_hk' });
+  db.run('UPDATE room_types SET hk_status=? WHERE id=?', req.body.hk_status, rt.id);
+  audit(req, 'hk:' + req.body.hk_status, 'room_type', rt.id);
+  res.json({ ok: true });
 });
 r.delete('/:id/rooms/:rid', need('hotels', 'write'), (req, res) => {
   const used = db.get('SELECT COUNT(*) n FROM bookings WHERE room_type_id=?', req.params.rid).n;

@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS customers (
   email TEXT,
   phone TEXT,
   nationality TEXT,
+  password_hash TEXT,
   notes TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -176,3 +177,13 @@ CREATE TABLE IF NOT EXISTS reviews (
 );
 CREATE INDEX IF NOT EXISTS idx_rules_dates ON price_rules(start_date, end_date);
 CREATE INDEX IF NOT EXISTS idx_reviews_target ON reviews(target_type, target_id);
+
+-- extra charges posted on a booking (restaurant, laundry, transfers...)
+CREATE TABLE IF NOT EXISTS charges (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+  label TEXT NOT NULL,
+  amount REAL NOT NULL CHECK (amount > 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_charges_book ON charges(booking_id);

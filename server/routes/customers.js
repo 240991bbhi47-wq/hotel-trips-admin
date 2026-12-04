@@ -7,7 +7,7 @@ function body(b) {
   if (!name) throw { status: 400, error: 'name_required' };
   const email = str(b.email, 200);
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw { status: 400, error: 'invalid_email' };
-  return [name, email, str(b.phone, 40), str(b.nationality, 60), str(b.notes, 1000)];
+  return [name, email, str(b.phone, 40), str(b.nationality, 60), str(b.id_number, 60), b.vip === 1 || b.vip === true ? 1 : 0, str(b.notes, 1000)];
 }
 const LIST = `SELECT c.*, (SELECT COUNT(*) FROM bookings WHERE customer_id=c.id) bookings_count,
   (SELECT COALESCE(SUM(total),0) FROM bookings WHERE customer_id=c.id AND status<>'cancelled') spent FROM customers c`;
@@ -22,13 +22,13 @@ r.get('/:id', need('customers', 'read'), (req, res) => {
   res.json(c);
 });
 r.post('/', need('customers', 'write'), (req, res) => {
-  const info = db.run('INSERT INTO customers(name,email,phone,nationality,notes) VALUES (?,?,?,?,?)', ...body(req.body));
+  const info = db.run('INSERT INTO customers(name,email,phone,nationality,id_number,vip,notes) VALUES (?,?,?,?,?,?,?)', ...body(req.body));
   audit(req, 'create', 'customer', Number(info.lastInsertRowid));
   res.status(201).json(db.get('SELECT * FROM customers WHERE id=?', info.lastInsertRowid));
 });
 r.put('/:id', need('customers', 'write'), (req, res) => {
   if (!db.get('SELECT id FROM customers WHERE id=?', req.params.id)) return res.status(404).json({ error: 'not_found' });
-  db.run('UPDATE customers SET name=?,email=?,phone=?,nationality=?,notes=? WHERE id=?', ...body(req.body), req.params.id);
+  db.run('UPDATE customers SET name=?,email=?,phone=?,nationality=?,id_number=?,vip=?,notes=? WHERE id=?', ...body(req.body), req.params.id);
   audit(req, 'update', 'customer', Number(req.params.id));
   res.json(db.get('SELECT * FROM customers WHERE id=?', req.params.id));
 });

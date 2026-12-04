@@ -55,3 +55,62 @@ test('trip seats and crew clash', async () => {
   assert.equal((await call('agent', 'PUT', `/assignments/${s1.id}`, { guide_id: g.id })).status, 200);
   assert.equal((await call('agent', 'PUT', `/assignments/${s2.id}`, { guide_id: g.id })).status, 409); // overlaps 2-day trip
 });
+test('front desk: check-in, charges, check-out, housekeeping, meal plan', async () => {
+  const h = (await call('admin', 'POST', '/hotels', { name: 'FD Hotel', city: 'Cairo' })).body;
+  const hr = (await call('admin', 'POST', `/hotels/${h.id}/rooms`, { name: 'Std', price: 100, total_rooms: 2, capacity: 2 })).body.rooms[0];
+  const c = (await call('agent', 'POST', '/customers', { name: 'Guest', vip: 1, id_number: 'A99' })).body;
+  assert.equal(c.vip, 1);
+  const ci = addDays(today(), 1), co = addDays(today(), 3);
+  const b = (await call('agent', 'POST', '/bookings', { type: 'hotel', customer_id: c.id, room_type_id: hr.id, check_in: ci, check_out: co, quantity: 1, status: 'confirmed', meal_plan: 'HB' })).body;
+  assert.equal(b.meal_plan, 'HB');
+  assert.equal((await call('agent', 'POST', `/bookings/${b.id}/checkin`)).status, 200); // allowed on confirmed
+  assert.equal((await call('agent', 'POST', `/bookings/${b.id}/checkin`)).status, 409); // no double check-in
+  assert.equal((await call('agent', 'POST', `/bookings/${b.id}/charges`, { label: 'Minibar', amount: 75 })).status, 201);
+  assert.equal((await call('agent', 'POST', `/bookings/${b.id}/charges`, { label: '', amount: 10 })).status, 400);
+  const det = (await call('agent', 'GET', `/bookings/${b.id}`)).body;
+  assert.equal(det.charges.length, 1);
+  assert.ok(det.checked_in_at);
+  assert.equal((await call('agent', 'POST', `/bookings/${b.id}/checkout`)).status, 200);
+  const after = (await call('agent', 'GET', `/bookings/${b.id}`)).body;
+  assert.equal(after.status, 'completed');
+  const rt = (await call('admin', 'GET', `/hotels/${h.id}`)).body.rooms[0];
+  assert.equal(rt.hk_status, 'dirty'); // checkout flags the room for housekeeping
+  assert.equal((await call('agent', 'PATCH', `/hotels/${h.id}/rooms/${hr.id}/hk`, { hk_status: 'clean' })).status, 200);
+  assert.equal((await call('agent', 'PATCH', `/hotels/${h.id}/rooms/${hr.id}/hk`, { hk_status: 'nope' })).status, 400);
+});
+test('public site: availability search and guest reviews', async () => {
+  const ci = addDays(today(), 40), co = addDays(today(), 42);
+  const r = await fetch(base + `/api/public/search?check_in=${ci}&check_out=${co}&guests=2`).then(x => x.json());
+  assert.ok(Array.isArray(r) && r.length > 0);
+  assert.ok(r[0].rooms[0].stay_total > 0);
+  assert.equal((await fetch(base + `/api/public/search?check_in=${co}&check_out=${ci}&guests=2`)).status, 400);
+  assert.equal((await fetch(base + '/api/public/search?check_in=2026-01-01&check_out=2026-01-02&guests=99').then(x => x.json())).length, 0);
+  assert.ok(Array.isArray(await fetch(base + '/api/public/reviews').then(x => x.json())));
+});
+test('customer accounts: register, login, my bookings, cancel, invoice', async () => {
+  const p = (path, body, cookie) => fetch(base + '/api/public' + path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined }).then(async r => ({ status: r.status, body: await r.json().catch(() => ({})), set: r.headers.get('set-cookie') }));
+  assert.equal((await p('/register', { name: 'A', email: 'bad', password: 'x' })).status, 400);
+  assert.equal((await p('/register', { name: 'A', email: 'me@c.io', password: 'short' })).status, 400);
+  const reg = await p('/register', { name: 'Mona Guest', email: 'mona@c.io', password: 'Passw0rd!x', phone: '+201000000001' });
+  assert.equal(reg.status, 201);
+  const ck = reg.set.split(';')[0];
+  assert.equal((await p('/register', { name: 'X', email: 'mona@c.io', password: 'Passw0rd!x' })).status, 409);
+  assert.equal((await p('/login', { email: 'mona@c.io', password: 'wrong-pass' })).status, 401);
+  const login = await p('/login', { email: 'mona@c.io', password: 'Passw0rd!x' });
+  assert.equal(login.status, 200);
+  assert.equal((await p('/me')).body.customer, null);
+  assert.equal((await p('/me', null, ck)).body.customer.email, 'mona@c.io');
+  const hotels = (await p('/hotels')).body, room = hotels[0].rooms[0];
+  const ci = addDays(today(), 60), co = addDays(today(), 62);
+  const bk = await p('/bookings', { type: 'hotel', room_type_id: room.id, check_in: ci, check_out: co, quantity: 1, customer: { name: 'Someone Else', email: 'other@x.io' } }, ck);
+  assert.equal(bk.status, 201);
+  const mine = await p('/me', null, ck);
+  assert.equal(mine.body.bookings.length, 1);
+  assert.equal(mine.body.bookings[0].ref, bk.body.ref);
+  assert.equal((await p(`/invoice/${mine.body.bookings[0].id}?lang=ar`, null, ck)).status, 200);
+  assert.equal((await p(`/bookings/${mine.body.bookings[0].id}/cancel`, {}, ck)).status, 200);
+  assert.equal((await p(`/bookings/${mine.body.bookings[0].id}/cancel`, {}, ck)).status, 409);
+  const other = await p('/register', { name: 'Other', email: 'o2@c.io', password: 'Passw0rd!x' });
+  const ck2 = other.set.split(';')[0];
+  assert.equal((await p(`/invoice/${mine.body.bookings[0].id}`, null, ck2)).status, 404);
+});

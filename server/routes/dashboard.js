@@ -23,9 +23,23 @@ r.get('/', need('dashboard', 'read'), (req, res) => {
   for (let i = 5; i >= 0; i--) { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)); months.push(x.toISOString().slice(0, 7)); }
   const rev = Object.fromEntries(db.all(`SELECT substr(created_at,1,7) m, SUM(CASE status WHEN 'paid' THEN amount WHEN 'refunded' THEN -amount ELSE 0 END) n FROM payments GROUP BY m`).map(x => [x.m, x.n]));
   const recent = db.all(`SELECT b.id,b.ref,b.type,b.status,b.total,b.created_at,c.name customer FROM bookings b JOIN customers c ON c.id=b.customer_id ORDER BY b.id DESC LIMIT 6`);
+  // front-desk: arrivals and departures today (hotel bookings)
+  const FRONT = `SELECT b.id,b.ref,b.status,b.quantity,b.check_in,b.check_out,b.checked_in_at,c.name customer,h.name hotel_name,h.name_ar hotel_name_ar,rt.name room_name,rt.name_ar room_name_ar
+    FROM bookings b JOIN customers c ON c.id=b.customer_id JOIN room_types rt ON rt.id=b.room_type_id JOIN hotels h ON h.id=rt.hotel_id
+    WHERE b.type='hotel' AND b.status IN ('pending','confirmed')`;
+  const arrivals = db.all(`${FRONT} AND b.check_in=? ORDER BY b.id DESC LIMIT 12`, t);
+  const departures = db.all(`${FRONT} AND b.check_out=? ORDER BY b.id DESC LIMIT 12`, t);
+  // big-hotel KPIs over the last 30 days: ADR (avg daily rate) and RevPAR (revenue per available room)
+  const since = addDays(t, -30);
+  const hs = db.get(`SELECT COALESCE(SUM(b.total),0) rev, COALESCE(SUM(b.quantity*(julianday(b.check_out)-julianday(b.check_in))),0) nights
+    FROM bookings b WHERE b.type='hotel' AND b.status<>'cancelled' AND b.check_in>=?`, since);
+  const totRooms = db.get('SELECT COALESCE(SUM(total_rooms),0) n FROM room_types rt JOIN hotels h ON h.id=rt.hotel_id WHERE h.active=1').n;
+  const adr = hs.nights ? hs.rev / hs.nights : 0;
+  const occRate = totRooms ? hs.nights / (totRooms * 30) : 0;
   res.json({
     revenue, bookings: { active, cancelled: cnt.cancelled || 0, pending: cnt.pending || 0, confirmed: cnt.confirmed || 0, completed: cnt.completed || 0, total: Object.values(cnt).reduce((a, b) => a + b, 0) },
-    occupancy, topTrips, revenueByMonth: months.map(m => ({ month: m, revenue: rev[m] || 0 })), recent,
+    occupancy, topTrips, revenueByMonth: months.map(m => ({ month: m, revenue: rev[m] || 0 })), recent, arrivals, departures,
+    kpis: { adr, revpar: adr * occRate, occRate, roomNights: hs.nights },
     counts: { hotels: db.get('SELECT COUNT(*) n FROM hotels').n, trips: db.get('SELECT COUNT(*) n FROM trips').n, customers: db.get('SELECT COUNT(*) n FROM customers').n },
   });
 });

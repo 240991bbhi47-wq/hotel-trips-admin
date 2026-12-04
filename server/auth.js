@@ -66,4 +66,4 @@ const need = (resource, action) => (req, res, next) =>
 function audit(req, action, entity, id) {
   db.run('INSERT INTO audit_log(user_id,action,entity,entity_id) VALUES (?,?,?,?)', req.user ? req.user.id : null, action, entity, id || null);
 }
-module.exports = { sign, cookieOpts, authenticate, need, can, permsFor, audit };
+module.exports = { sign, cookieOpts, authenticate, need, can, permsFor, audit, secret };

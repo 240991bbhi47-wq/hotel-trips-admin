@@ -1,39 +1,112 @@
 'use strict';
-Object.assign(I18N.en, { s_brand: 'Hotels & Trips', s_h1: 'Book your stay and your adventure', s_h2: 'Live availability. Instant request.', s_hotels: 'Hotels', s_trips: 'Tours & trips', s_book: 'Book now', s_name: 'Your name', s_phone: 'Phone', s_email: 'Email (for confirmation)', s_done: 'Request received', s_done2: 'Your booking reference is {ref}. We will confirm it shortly.', s_coupon: 'Coupon code (optional)', s_total: 'Total', s_night: '/ night', s_pp: '/ person', s_room: 'Room', s_date: 'Date', s_in: 'Check-in', s_out: 'Check-out', s_qty_r: 'Rooms', s_qty_s: 'Seats', s_send: 'Send booking request', err_customer_required: 'Please enter your name and a phone or email', no_cap: 'Not available for these dates', s_free: 'left', empty: 'Nothing available right now' });
-Object.assign(I18N.ar, { s_brand: 'الفنادق والرحلات', s_h1: 'احجز إقامتك ومغامرتك', s_h2: 'توفر لحظي. طلب حجز فوري.', s_hotels: 'الفنادق', s_trips: 'الرحلات السياحية', s_book: 'احجز الآن', s_name: 'اسمك', s_phone: 'الهاتف', s_email: 'البريد (لإرسال التأكيد)', s_done: 'تم استلام طلبك', s_done2: 'رقم الحجز {ref}. هنؤكد لك قريباً.', s_coupon: 'كود الخصم (اختياري)', s_total: 'الإجمالي', s_night: '/ ليلة', s_pp: '/ فرد', s_room: 'الغرفة', s_date: 'الموعد', s_in: 'الوصول', s_out: 'المغادرة', s_qty_r: 'عدد الغرف', s_qty_s: 'عدد المقاعد', s_send: 'إرسال طلب الحجز', err_customer_required: 'اكتب اسمك ورقم هاتف أو بريد', no_cap: 'غير متاح في هذه التواريخ', s_free: 'متاح', empty: 'لا يوجد متاح الآن' });
+Object.assign(I18N.en, { s_brand: 'Hotels & Trips', s_tag: 'Hotels & tours in Egypt', s_h1: 'Book your stay and your adventure', s_h2: 'Live availability. Instant request. Pay on arrival.', s_hotels: 'Hotels', s_trips: 'Tours & trips', s_reviews: 'Guest reviews', s_book: 'Book now', s_name: 'Your name', s_phone: 'Phone', s_email: 'Email (for confirmation)', s_done: 'Request received', s_done2: 'Your booking reference is {ref}. We will confirm it shortly.', s_coupon: 'Coupon code (optional)', s_total: 'Total', s_night: '/ night', s_pp: '/ person', s_room: 'Room', s_date: 'Date', s_in: 'Check-in', s_out: 'Check-out', s_guests: 'Guests', s_qty_r: 'Rooms', s_qty_s: 'Seats', s_send: 'Send booking request', s_search: 'Search', s_results: 'Available for your dates', s_stay: 'for the whole stay', s_foot: 'Book online - confirmation from our team - pay at the hotel.', err_customer_required: 'Please enter your name and a phone or email', no_cap: 'Not available for these dates', s_free: 'left', empty: 'Nothing available right now', from_price: 'from' });
+Object.assign(I18N.ar, { s_brand: 'الفنادق والرحلات', s_tag: 'فنادق ورحلات في مصر', s_h1: 'احجز إقامتك ومغامرتك', s_h2: 'توفر لحظي. طلب حجز فوري. والدفع عند الوصول.', s_hotels: 'الفنادق', s_trips: 'الرحلات السياحية', s_reviews: 'آراء ضيوفنا', s_book: 'احجز الآن', s_name: 'اسمك', s_phone: 'الهاتف', s_email: 'البريد (لإرسال التأكيد)', s_done: 'تم استلام طلبك', s_done2: 'رقم الحجز {ref}. هنؤكد لك قريباً.', s_coupon: 'كود الخصم (اختياري)', s_total: 'الإجمالي', s_night: '/ ليلة', s_pp: '/ فرد', s_room: 'الغرفة', s_date: 'الموعد', s_in: 'الوصول', s_out: 'المغادرة', s_guests: 'الضيوف', s_qty_r: 'عدد الغرف', s_qty_s: 'عدد المقاعد', s_send: 'إرسال طلب الحجز', s_search: 'ابحث', s_results: 'المتاح في تواريخك', s_stay: 'لكل الإقامة', s_foot: 'احجز أونلاين - تأكيد من فريقنا - والدفع في الفندق.', err_customer_required: 'اكتب اسمك ورقم هاتف أو بريد', no_cap: 'غير متاح في هذه التواريخ', s_free: 'متاح', empty: 'لا يوجد متاح الآن', from_price: 'يبدأ من' });
 const pub = async (path, body) => { const r = await fetch('/api/public' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error); e.code = d.error; throw e; } return d; };
 const bgi = (u) => safeUrl(u) ? `style="background-image:url('${esc(safeUrl(u))}')"` : '';
-let hotels = [], trips = [];
+let hotels = [], trips = [], searchMode = null;
+const amz = (h) => (h.amenities || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 3).map(a => `<span>${esc(a)}</span>`).join('');
+const hotelCard = (h, stay) => `<div class="card rise" id="h${h.id}"><div class="thumb" ${bgi(h.image)}></div><div class="pad"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(loc(h, 'name'))}</b><span class="stars-c">${stars(h.stars)}</span></div>
+  <div class="muted">${esc(h.city)}, ${esc(h.country)}</div><div class="amz">${amz(h)}</div>
+  <div class="price">${stay ? `${esc(money(Math.min(...h.rooms.map(r => r.stay_total))))} <small class="muted">${esc(t('s_stay'))}</small>` : `${esc(t('from_price'))} ${esc(money(Math.min(...h.rooms.map(r => r.price))))} <small class="muted">${esc(t('s_night'))}</small>`}</div>
+  <button class="btn" data-h="${h.id}">${esc(t('s_book'))}</button></div></div>`;
+const tripCard = (x) => `<div class="card rise"><div class="thumb" ${bgi(x.image)}></div><div class="pad"><b>${esc(loc(x, 'title'))}</b><div class="muted">${esc(x.destination)} · ${num(x.duration_days)} ${esc(t('days'))}</div><p class="muted" style="font-size:13px;margin:4px 0">${esc(loc(x, 'description') || '')}</p>
+  <div class="price">${esc(money(x.price))} <small class="muted">${esc(t('s_pp'))}</small></div><button class="btn" data-t="${x.id}">${esc(t('s_book'))}</button></div></div>`;
 async function draw() {
-  $('#brand').textContent = t('s_brand'); $('#n1').textContent = t('s_hotels'); $('#n2').textContent = t('s_trips'); $('#h1').textContent = t('s_h1'); $('#h2').textContent = t('s_h2'); $('#t1').textContent = t('s_hotels'); $('#t2').textContent = t('s_trips');
-  $('#lg').textContent = t('lang_btn'); document.title = t('s_brand');
-  const hs = hotels.filter(h => h.rooms.length), ts = trips.filter(x => x.schedules.some(s => s.start_date >= today() && s.free > 0));
-  $('#hotels').innerHTML = hs.map(h => `<div class="card"><div class="thumb" ${bgi(h.image)}></div><b>${esc(loc(h, 'name'))}</b> <span style="color:#d97706">${stars(h.stars)}</span><div class="muted">${esc(h.city)}</div><p class="muted" style="font-size:13px">${esc(loc(h, 'description') || '')}</p>
-    <div class="price">${esc(money(Math.min(...h.rooms.map(r => r.price))))} <small class="muted">${esc(t('s_night'))}</small></div><button class="btn" style="margin-top:10px" data-h="${h.id}">${esc(t('s_book'))}</button></div>`).join('') || `<div class="empty">${esc(t('empty'))}</div>`;
-  $('#trips').innerHTML = ts.map(x => `<div class="card"><div class="thumb" ${bgi(x.image)}></div><b>${esc(loc(x, 'title'))}</b><div class="muted">${esc(x.destination)} · ${num(x.duration_days)} ${esc(t('days'))}</div><p class="muted" style="font-size:13px">${esc(loc(x, 'description') || '')}</p>
-    <div class="price">${esc(money(x.price))} <small class="muted">${esc(t('s_pp'))}</small></div><button class="btn" style="margin-top:10px" data-t="${x.id}">${esc(t('s_book'))}</button></div>`).join('') || `<div class="empty">${esc(t('empty'))}</div>`;
-  $$('[data-h]').forEach(b => b.onclick = () => book('hotel', hotels.find(h => h.id == b.dataset.h)));
+  $('#brand').textContent = t('s_brand'); $('#n1').textContent = t('s_hotels'); $('#n2').textContent = t('s_trips'); $('#n3').textContent = t('s_reviews');
+  $('#htag').textContent = t('s_tag'); $('#h1').textContent = t('s_h1'); $('#h2').textContent = t('s_h2');
+  $('#lin').textContent = t('s_in'); $('#lout').textContent = t('s_out'); $('#lgu').textContent = t('s_guests'); $('#sbtn').textContent = t('s_search');
+  $('#t1').textContent = searchMode ? t('s_results') : t('s_hotels'); $('#t2').textContent = t('s_trips'); $('#t3').textContent = t('s_reviews');
+  $('#lg').textContent = t('lang_btn'); $('#foot').textContent = t('s_foot'); document.title = t('s_brand');
+  const hs = searchMode || hotels.filter(h => h.rooms.length);
+  const ts = trips.filter(x => x.schedules.some(s => s.start_date >= today() && s.free > 0));
+  $('#hotels').innerHTML = hs.map(h => hotelCard(h, !!searchMode)).join('') || `<div class="empty">${esc(t('empty'))}</div>`;
+  $('#trips').innerHTML = ts.map(tripCard).join('') || `<div class="empty">${esc(t('empty'))}</div>`;
+  $$('[data-h]').forEach(b => b.onclick = () => book('hotel', hs.find(h => h.id == b.dataset.h)));
   $$('[data-t]').forEach(b => b.onclick = () => book('trip', trips.find(x => x.id == b.dataset.t)));
+  try {
+    const rv = await pub('/reviews');
+    $('#reviews').innerHTML = rv.map(r => `<div class="card rise"><span class="stars-c">${stars(r.rating)}</span><div class="q">"${esc(r.comment)}"</div>
+      <div class="who"><div class="av">${esc((r.guest || '?').slice(0, 1))}</div><div><b>${esc(r.guest)}</b><div class="muted" style="font-size:12.5px">${esc(lang === 'ar' ? r.target : (r.target_en || r.target))}</div></div></div></div>`).join('') || `<div class="empty">${esc(t('empty'))}</div>`;
+  } catch { }
 }
+$('#sb').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    const qs = new URLSearchParams({ check_in: f.get('check_in'), check_out: f.get('check_out'), guests: f.get('guests') || 1 });
+    searchMode = await pub('/search?' + qs);
+    draw();
+    $('#hotels').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  } catch (er) { toast(I18N[lang]['err_' + er.code] ? t('err_' + er.code) : (er.code || ''), true); }
+};
 function book(type, item) {
-  const td = today(), tm = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const sb = $('#sb');
+  const ci = searchMode ? sb.check_in.value : today(), co = searchMode ? sb.check_out.value : new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+  const td = today();
   const m = modal(`<h2>${esc(loc(item, type === 'hotel' ? 'name' : 'title'))}</h2><div id="done"></div><form id="bf">
     <div class="row"><div class="field"><label>${esc(t('s_name'))}</label><input name="name" required maxlength="150"></div><div class="field"><label>${esc(t('s_phone'))}</label><input name="phone" type="tel" maxlength="40"></div></div>
     <div class="field"><label>${esc(t('s_email'))}</label><input name="email" type="email" maxlength="200"></div>
-    ${type === 'hotel' ? `<div class="row"><div class="field"><label>${esc(t('s_room'))}</label><select name="room_type_id">${item.rooms.map(r => `<option value="${r.id}">${esc(loc(r, 'name'))} · ${esc(money(r.price))}</option>`).join('')}</select></div><div class="field"><label>${esc(t('s_qty_r'))}</label><input name="quantity" type="number" min="1" value="1"></div></div>
-      <div class="row"><div class="field"><label>${esc(t('s_in'))}</label><input name="check_in" type="date" min="${td}" value="${td}"></div><div class="field"><label>${esc(t('s_out'))}</label><input name="check_out" type="date" min="${td}" value="${tm}"></div></div>`
+    ${type === 'hotel' ? `<div class="row"><div class="field"><label>${esc(t('s_room'))}</label><select name="room_type_id">${item.rooms.map(r => `<option value="${r.id}">${esc(loc(r, 'name'))} · ${esc(money(r.stay_total || r.price))}${r.stay_total ? ' · ' + esc(t('s_stay')) : ''}</option>`).join('')}</select></div><div class="field"><label>${esc(t('s_qty_r'))}</label><input name="quantity" type="number" min="1" value="1"></div></div>
+      <div class="row"><div class="field"><label>${esc(t('s_in'))}</label><input name="check_in" type="date" min="${td}" value="${ci}"></div><div class="field"><label>${esc(t('s_out'))}</label><input name="check_out" type="date" min="${td}" value="${co}"></div></div>`
     : `<div class="row"><div class="field"><label>${esc(t('s_date'))}</label><select name="trip_schedule_id">${item.schedules.filter(s => s.start_date >= td && s.free > 0).map(s => `<option value="${s.id}">${esc(s.start_date)} · ${num(s.free)} ${esc(t('s_free'))}</option>`).join('')}</select></div><div class="field"><label>${esc(t('s_qty_s'))}</label><input name="quantity" type="number" min="1" value="1"></div></div>`}
     <div class="field"><label>${esc(t('s_coupon'))}</label><input name="coupon_code" autocomplete="off"></div>
     <div class="card" style="background:#f8fafc"><span class="muted">${esc(t('s_total'))}:</span> <b id="qt">-</b> <span id="qe" style="color:var(--bad)"></span></div><div class="err-msg" id="me"></div>
     <div class="actions"><button type="button" class="btn ghost" data-close>${esc(t('cancel'))}</button><button class="btn" id="sv">${esc(t('s_send'))}</button></div></form>`);
   const F = $('#bf', m.bg), g = (n) => F.elements[n];
+  if (ME) { g('name').value = ME.name || ''; g('phone').value = ME.phone || ''; g('email').value = ME.email || ''; }
   const body = () => ({ type, quantity: +g('quantity').value, coupon_code: g('coupon_code').value, ...(type === 'hotel' ? { room_type_id: +g('room_type_id').value, check_in: g('check_in').value, check_out: g('check_out').value } : { trip_schedule_id: +g('trip_schedule_id').value }) });
   const quote = async () => { try { const r = await pub('/quote', body()); $('#qt', m.bg).textContent = r.ok ? money(r.total) : '-'; $('#qe', m.bg).textContent = r.ok ? '' : (I18N[lang]['err_' + r.error] ? t('err_' + r.error) : t('no_cap')); $('#sv', m.bg).disabled = !r.ok; } catch { } };
   ['room_type_id', 'trip_schedule_id', 'check_in', 'check_out', 'quantity', 'coupon_code'].forEach(n => g(n) && g(n).addEventListener('change', quote)); quote();
   F.onsubmit = async (e) => { e.preventDefault(); try { const r = await pub('/bookings', { ...body(), customer: { name: g('name').value, phone: g('phone').value, email: g('email').value } });
-    $('#done', m.bg).innerHTML = `<div class="ok-box"><b>${esc(t('s_done'))}</b><br>${esc(t('s_done2', { ref: r.ref }))}</div>`; F.hidden = true; load(); } catch (er) { $('#me', m.bg).textContent = I18N[lang]['err_' + er.code] ? t('err_' + er.code) : (er.code || ''); } };
+    $('#done', m.bg).innerHTML = `<div class="ok-box"><b>${esc(t('s_done'))}</b><br>${esc(t('s_done2', { ref: r.ref }))}</div>`; F.hidden = true; load(); refreshMe(); } catch (er) { $('#me', m.bg).textContent = I18N[lang]['err_' + er.code] ? t('err_' + er.code) : (er.code || ''); } };
 }
 Object.assign(I18N.en, { days: 'days', lang_btn: 'العربية' }); Object.assign(I18N.ar, { days: 'أيام', lang_btn: 'English' });
-async function load() { [hotels, trips] = await Promise.all([pub('/hotels'), pub('/trips')]); draw(); }
+async function load() { [hotels, trips] = await Promise.all([pub('/hotels'), pub('/trips')]); searchMode = null; draw(); }
 $('#lg').onclick = () => { setLang(lang === 'ar' ? 'en' : 'ar'); draw(); };
+const _tm = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+$('#sb').check_in.value = today(); $('#sb').check_out.value = _tm; $('#sb').check_in.min = today(); $('#sb').check_out.min = today();
 load();
+
+// ---------------- customer account (register / login / my bookings) ----------------
+Object.assign(I18N.en, { acc_btn: 'My account', acc_title: 'My bookings', acc_login: 'Sign in', acc_register: 'Create account', acc_name: 'Full name', acc_pass: 'Password (8+ characters)', acc_hello: 'Welcome, {n}', acc_logout: 'Sign out', acc_empty: 'No bookings yet', acc_new: 'New booking', acc_note: 'Bookings you make while signed in appear here automatically.', acc_invoice: 'Invoice', acc_cancel: 'Cancel request', acc_cancel_q: 'Cancel this booking request?', err_invalid_credentials: 'Wrong email or password', err_email_taken: 'This email already has an account - sign in instead', err_account_exists: 'This email is linked to existing bookings. Please sign in, or contact us to link your account.', err_name_required: 'Enter your name', err_invalid_email: 'Enter a valid email', err_weak_password: 'Password must be at least 8 characters', err_cannot_cancel: 'This booking can no longer be cancelled online', err_unauthenticated: 'Please sign in first', acc_paid: 'Paid', acc_total: 'Total' });
+Object.assign(I18N.ar, { acc_btn: 'حسابي', acc_title: 'حجوزاتي', acc_login: 'تسجيل الدخول', acc_register: 'إنشاء حساب', acc_name: 'الاسم بالكامل', acc_pass: 'كلمة المرور (8 أحرف على الأقل)', acc_hello: 'أهلاً {n}', acc_logout: 'تسجيل الخروج', acc_empty: 'لا توجد حجوزات بعد', acc_new: 'حجز جديد', acc_note: 'أي حجز تعمله وأنت مسجل دخول هيظهر هنا تلقائيًا.', acc_invoice: 'الفاتورة', acc_cancel: 'إلغاء الطلب', acc_cancel_q: 'تلغي طلب الحجز ده؟', err_invalid_credentials: 'البريد أو كلمة المرور غير صحيحة', err_email_taken: 'البريد ده عليه حساب بالفعل - سجّل دخول', err_account_exists: 'البريد ده مرتبط بحجوزات موجودة. سجّل دخول، أو كلّمنا لربط حسابك.', err_name_required: 'اكتب اسمك', err_invalid_email: 'اكتب بريد صحيح', err_weak_password: 'كلمة المرور 8 أحرف على الأقل', err_cannot_cancel: 'الحجز ده مش ممكن يتلغي أونلاين', err_unauthenticated: 'سجّل دخول الأول', acc_paid: 'المدفوع', acc_total: 'الإجمالي' });
+let ME = null, accOpen = false, accTab = 'login';
+const accBox = $('#account');
+const myItem = (b) => b.type === 'hotel' ? `${loc({ name: b.hotel_name, name_ar: b.hotel_name_ar }, 'name')} · ${loc({ name: b.room_name, name_ar: b.room_name_ar }, 'name')}` : `${loc({ title: b.trip_title, title_ar: b.trip_title_ar }, 'title')}`;
+const myWhen = (b) => b.type === 'hotel' ? `${b.check_in} → ${b.check_out}` : (b.trip_date || '');
+const stBadge = (s) => `<span class="badge ${esc(s)}">${esc(t('st_' + s))}</span>`;
+async function refreshMe() { try { const d = await pub('/me'); ME = d.customer; window.MY = d.bookings || []; } catch { ME = null; window.MY = []; } const b = $('#acc'); if (b) b.textContent = ME ? `${t('acc_btn')} · ${ME.name.split(' ')[0]}` : t('acc_btn'); if (accOpen) drawAccount(); }
+function drawAccount() {
+  accBox.hidden = !accOpen;
+  if (!accOpen) return;
+  if (ME) {
+    accBox.innerHTML = `<div class="acc-in"><div class="acc-top"><h3>${esc(t('acc_title'))}</h3><div class="who">${esc(t('acc_hello', { n: ME.name }))} · ${esc(ME.email || '')}</div>
+      <div class="acts"><button class="btn ghost sm" id="aout">${esc(t('acc_logout'))}</button><button class="btn sm" id="anew">+ ${esc(t('acc_new'))}</button></div></div>
+      <div class="mybook">${(window.MY || []).map(b => `<div class="bk"><div class="info"><b>${esc(myItem(b))}</b><span>${esc(b.ref)} · <bdi>${esc(myWhen(b))}</bdi></span></div>${stBadge(b.status)}
+        <div style="text-align:end"><b>${esc(money(b.total + (b.charges || 0)))}</b><div class="muted" style="font-size:12px">${esc(t('acc_paid'))}: ${esc(money(b.paid))}</div></div>
+        <div class="acts"><button class="btn ghost" data-inv="${b.id}">${esc(t('acc_invoice'))}</button>${b.status === 'pending' ? `<button class="btn ghost" data-cx="${b.id}">${esc(t('acc_cancel'))}</button>` : ''}</div></div>`).join('') || `<div class="empty">${esc(t('acc_empty'))}</div>`}</div>
+      <p class="muted" style="font-size:13px;margin-top:10px">${esc(t('acc_note'))}</p></div>`;
+    $('#aout').onclick = async () => { await pub('/logout', {}); ME = null; window.MY = []; await refreshMe(); drawAccount(); };
+    $('#anew').onclick = () => { accOpen = false; drawAccount(); $('#hotels').scrollIntoView({ behavior: 'smooth' }); };
+    $$('[data-inv]').forEach(b => b.onclick = () => window.open('/api/public/invoice/' + b.dataset.inv + '?lang=' + document.documentElement.lang, '_blank'));
+    $$('[data-cx]').forEach(b => b.onclick = async () => { if (!confirm(t('acc_cancel_q'))) return; try { await pub(`/bookings/${b.dataset.cx}/cancel`, {}); toast(t('saved')); await refreshMe(); drawAccount(); } catch (e) { toast(I18N[lang]['err_' + e.code] ? t('err_' + e.code) : (e.code || ''), true); } });
+  } else {
+    const login = accTab === 'login';
+    accBox.innerHTML = `<div class="acc-in"><h3>${esc(t('acc_title'))}</h3><div class="tabs"><button data-tab="login" class="${login ? 'on' : ''}">${esc(t('acc_login'))}</button><button data-tab="register" class="${!login ? 'on' : ''}">${esc(t('acc_register'))}</button></div>
+      <form id="af">${login ? '' : `<div class="field"><label>${esc(t('acc_name'))}</label><input name="name" required maxlength="150"></div><div class="field"><label>${esc(t('s_phone'))}</label><input name="phone" type="tel" maxlength="40"></div>`}
+      <div class="field"><label>${esc(t('s_email'))}</label><input name="email" type="email" required maxlength="200"></div>
+      <div class="field"><label>${esc(t('acc_pass'))}</label><input name="password" type="password" required minlength="8" autocomplete="${login ? 'current-password' : 'new-password'}"></div>
+      <div class="err-msg" id="ae"></div><div class="actions" style="justify-content:flex-start"><button class="btn">${esc(login ? t('acc_login') : t('acc_register'))}</button></div></form></div>`;
+    $$('[data-tab]', accBox).forEach(b => b.onclick = () => { accTab = b.dataset.tab; drawAccount(); });
+    $('#af', accBox).onsubmit = async (e) => {
+      e.preventDefault(); const f = new FormData(e.target);
+      try {
+        if (login) await pub('/login', { email: f.get('email'), password: f.get('password') });
+        else await pub('/register', { name: f.get('name'), email: f.get('email'), phone: f.get('phone'), password: f.get('password') });
+        await refreshMe(); drawAccount(); toast(t('acc_hello', { n: ME ? ME.name.split(' ')[0] : '' }));
+      } catch (er) { $('#ae', accBox).textContent = I18N[lang]['err_' + er.code] ? t('err_' + er.code) : (er.code || ''); }
+    };
+  }
+}
+$('#acc').onclick = () => { accOpen = !accOpen; drawAccount(); if (accOpen) accBox.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+refreshMe();

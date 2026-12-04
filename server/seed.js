@@ -61,5 +61,17 @@ db.tx(() => {
   const sc = db.all('SELECT id FROM trip_schedules WHERE start_date>=? ORDER BY start_date LIMIT 2', today());
   if (sc[0]) db.run('INSERT INTO trip_assignments(trip_schedule_id,guide_id,driver_id,vehicle_id) VALUES (?,1,1,1)', sc[0].id);
   db.run("INSERT INTO reviews(customer_id,target_type,target_id,kind,rating,comment) VALUES (1,'hotel',1,'review',5,'Great stay, friendly staff.'),(2,'trip',1,'review',4,'Good tour, a bit crowded.'),(3,'hotel',2,'complaint',NULL,'Air conditioning in the room was not working.')");
+  db.run("UPDATE customers SET id_number=?,vip=? WHERE id IN (1,2)", 'A12345678', 1);
+  db.run("INSERT INTO reviews(customer_id,target_type,target_id,kind,rating,comment) VALUES (4,'hotel',1,'review',5,'Amazing Nile view, breakfast was excellent.'),(5,'trip',3,'review',5,'Best diving experience ever, great crew.'),(6,'hotel',2,'review',4,'Beautiful resort, rooms very clean.'),(7,'trip',2,'review',5,'Luxor temples with Hassan were unforgettable.'),(8,'hotel',3,'review',4,'Sea view room worth every pound.')");
+  // front-desk demo: arrivals and a departure today
+  const rt1 = db.get('SELECT id FROM room_types ORDER BY id LIMIT 1'), rt2 = db.get('SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 3');
+  const mk = (rt, ci, co, st, ckin) => { const b = { type: 'hotel', room_type_id: rt, check_in: ci, check_out: co, quantity: 1, status: st }; try { return Number(db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,check_in,check_out,quantity,total,status,source,meal_plan,checked_in_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`, newRef('hotel'), 1 + Math.floor(rnd() * 12), 'hotel', rt, ci, co, 1, priceBooking(b), st, 'website', pick(['RO', 'BB', 'HB', 'FB']), ckin).lastInsertRowid); } catch (e) { if (!e.status) throw e; return 0; } };
+  const a1 = mk(rt1.id, today(), addDays(today(), 3), 'confirmed', null);
+  const a2 = mk(rt2.id, today(), addDays(today(), 2), 'confirmed', new Date().toISOString().slice(0, 19).replace('T', ' '));
+  mk(rt1.id, addDays(today(), -2), today(), 'confirmed', addDays(today(), -2) + ' 14:00:00');
+  if (a1) { db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a1, 'Airport transfer', 450); db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a1, 'Minibar', 180); }
+  if (a2) db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', a2, 'Laundry', 120);
+  db.run("UPDATE room_types SET hk_status='dirty' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 1)");
+  db.run("UPDATE room_types SET hk_status='maintenance' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 5)");
 });
 console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: Demo@12345');

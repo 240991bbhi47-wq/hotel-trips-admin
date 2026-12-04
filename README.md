@@ -35,7 +35,10 @@ Configuration is by environment variables, see `.env.example` (currency, company
 | + | Guides, drivers, vehicles with clash detection | `routes/extras.js` |
 | + | Reviews and complaints, in-app alerts, dark mode | `routes/extras.js`, `pages/extras.js` |
 | + | Activity log, database backup | `/api/users/audit/log`, `/api/backup`, `npm run backup` |
-| + | Customer booking site (AR/EN) and email notifications | `public/site/`, `server/mailer.js` |
+| + | Customer booking site (AR/EN), availability search, guest reviews | `public/site/`, `routes/public.js` |
+| + | Front desk: check-in / check-out, housekeeping board, extra charges, meal plans | `routes/bookings.js`, `routes/hotels.js` |
+| + | Hotel KPIs: ADR, RevPAR, occupancy rate, arrivals and departures today | `routes/dashboard.js` |
+| + | Guest profile: nationality, ID/passport, VIP flag | `routes/customers.js` |
 
 ## Roles
 
@@ -60,7 +63,21 @@ Payments are manual records (cash, card, transfer, online) with status paid / pe
 
 ## Customer site and emails
 
-The customer site at `/site/` lists active hotels and trips, shows live availability and price (with coupons), and creates `pending` bookings (source `website`) that appear in the admin and in the alerts bell. Emails (received / confirmed / cancelled) are sent only when `SMTP_HOST` is set; otherwise they are logged to the console.
+The customer site at `/site/` has a hero with a date/guests search, hotel and trip cards, guest reviews and a booking modal that pre-fills the searched dates. Search results (`/api/public/search`) only return room types that are free for the whole stay, priced for those exact nights (seasonal rules included). Bookings are created as `pending` with source `website`, so they appear in the admin and in the alerts bell. Emails (received / confirmed / cancelled) are sent only when `SMTP_HOST` is set; otherwise they are logged to the console.
+
+## Customer accounts (site)
+
+Customers can create an account on the customer site (`حسابي` / "My account" in the header): register with name, phone, email and a password (stored hashed with bcrypt), sign in, sign out, and see their own bookings with statuses, totals and paid amounts. They can cancel a booking while it is still `pending` and open/print its invoice. Bookings made while signed in attach to the account automatically. Customer accounts are separate from staff users: `customers.password_hash` plus a 30-day `ctoken` cookie; staff permissions are unchanged.
+
+Notes: an existing guest profile with the same email can be claimed on first registration only if the phone matches (or it has no bookings). Email ownership is not verified because SMTP is optional; set `SMTP_HOST` if you want to add verification later. Passwords: minimum 8 characters.
+
+## Front desk (check-in, housekeeping, charges)
+
+- **Check-in / check-out**: a confirmed hotel booking can be checked in (records `checked_in_at`) and later checked out (`checked_out_at`, status becomes `completed`). Check-out flags the room type as `dirty` for housekeeping.
+- **Housekeeping**: each room type has a status (clean / dirty / maintenance) changed from Hotels -> Rooms, by the manager or the front desk.
+- **Extra charges**: restaurant, laundry, transfers and similar are posted on a booking (`charges` table) and add to the amount due shown on the booking.
+- **Meal plans**: room only (RO), bed & breakfast (BB), half board (HB), full board (FB) - stored on the booking as a label.
+- **KPIs**: the dashboard shows arrivals and departures for today plus ADR (average daily rate), RevPAR (revenue per available room) and occupancy over the last 30 days.
 
 ## Database (ERD)
 

@@ -12,6 +12,7 @@ const SELECT = `SELECT b.*, c.name customer_name, c.phone customer_phone, c.emai
   LEFT JOIN room_types rt ON rt.id=b.room_type_id LEFT JOIN hotels h ON h.id=rt.hotel_id
   LEFT JOIN trip_schedules s ON s.id=b.trip_schedule_id LEFT JOIN trips t ON t.id=s.trip_id`;
 const STATUSES = ['pending', 'confirmed', 'cancelled', 'completed'];
+const MEALS = ['RO', 'BB', 'HB', 'FB'];
 
 r.get('/', need('bookings', 'read'), (req, res) => {
   const w = [], p = [];
@@ -33,6 +34,7 @@ r.get('/:id', need('bookings', 'read'), (req, res) => {
   const b = db.get(`${SELECT} WHERE b.id=?`, req.params.id);
   if (!b) return res.status(404).json({ error: 'not_found' });
   b.payments = db.all('SELECT * FROM payments WHERE booking_id=? ORDER BY id', b.id);
+  b.charges = db.all('SELECT * FROM charges WHERE booking_id=? ORDER BY id', b.id);
   res.json(b);
 });
 r.post('/', need('bookings', 'write'), (req, res) => {
@@ -42,9 +44,10 @@ r.post('/', need('bookings', 'write'), (req, res) => {
   const status = STATUSES.includes(b.status) ? b.status : 'pending';
   const id = db.tx(() => {
     const pd = priceDetail({ ...b, status });
-    const info = db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,trip_schedule_id,check_in,check_out,quantity,subtotal,discount,coupon_code,total,status,source,notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    const info = db.run(`INSERT INTO bookings(ref,customer_id,type,room_type_id,trip_schedule_id,check_in,check_out,quantity,subtotal,discount,coupon_code,total,status,source,notes,meal_plan) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       newRef(b.type), b.customer_id, b.type, b.type === 'hotel' ? b.room_type_id : null, b.type === 'trip' ? b.trip_schedule_id : null,
-      b.type === 'hotel' ? b.check_in : null, b.type === 'hotel' ? b.check_out : null, Number(b.quantity || 1), pd.subtotal, pd.discount, pd.coupon_code, pd.total, status, 'admin', b.notes ? String(b.notes).slice(0, 1000) : null);
+      b.type === 'hotel' ? b.check_in : null, b.type === 'hotel' ? b.check_out : null, Number(b.quantity || 1), pd.subtotal, pd.discount, pd.coupon_code, pd.total, status, 'admin', b.notes ? String(b.notes).slice(0, 1000) : null,
+      b.type === 'hotel' && MEALS.includes(b.meal_plan) ? b.meal_plan : 'RO');
     return Number(info.lastInsertRowid);
   });
   audit(req, 'create', 'booking', id);
@@ -57,9 +60,10 @@ r.put('/:id', need('bookings', 'write'), (req, res) => {
   const m = { ...cur, ...req.body, type: cur.type, id: cur.id };
   db.tx(() => {
     const pd = priceDetail(m, cur.id);
-    db.run('UPDATE bookings SET check_in=?,check_out=?,quantity=?,subtotal=?,discount=?,coupon_code=?,total=?,notes=?,room_type_id=?,trip_schedule_id=? WHERE id=?',
+    db.run('UPDATE bookings SET check_in=?,check_out=?,quantity=?,subtotal=?,discount=?,coupon_code=?,total=?,notes=?,room_type_id=?,trip_schedule_id=?,meal_plan=? WHERE id=?',
       cur.type === 'hotel' ? m.check_in : null, cur.type === 'hotel' ? m.check_out : null, Number(m.quantity), pd.subtotal, pd.discount, pd.coupon_code, pd.total, m.notes ? String(m.notes).slice(0, 1000) : null,
-      cur.type === 'hotel' ? m.room_type_id : null, cur.type === 'trip' ? m.trip_schedule_id : null, cur.id);
+      cur.type === 'hotel' ? m.room_type_id : null, cur.type === 'trip' ? m.trip_schedule_id : null,
+      cur.type === 'hotel' && MEALS.includes(m.meal_plan) ? m.meal_plan : cur.meal_plan, cur.id);
   });
   audit(req, 'update', 'booking', cur.id);
   res.json(db.get(`${SELECT} WHERE b.id=?`, cur.id));
@@ -77,6 +81,42 @@ r.patch('/:id/status', need('bookings', 'write'), (req, res) => {
   audit(req, 'status:' + st, 'booking', cur.id);
   if (['confirmed', 'cancelled'].includes(st) && st !== cur.status) notifyBooking(cur.id, st);
   res.json(db.get(`${SELECT} WHERE b.id=?`, cur.id));
+});
+// front desk: check-in / check-out
+r.post('/:id/checkin', need('bookings', 'write'), (req, res) => {
+  const cur = db.get('SELECT * FROM bookings WHERE id=?', req.params.id);
+  if (!cur) return res.status(404).json({ error: 'not_found' });
+  if (cur.type !== 'hotel' || cur.status !== 'confirmed' || cur.checked_in_at) return res.status(409).json({ error: 'invalid_state' });
+  db.run("UPDATE bookings SET checked_in_at=datetime('now') WHERE id=?", cur.id);
+  audit(req, 'checkin', 'booking', cur.id);
+  res.json(db.get(`${SELECT} WHERE b.id=?`, cur.id));
+});
+r.post('/:id/checkout', need('bookings', 'write'), (req, res) => {
+  const cur = db.get('SELECT * FROM bookings WHERE id=?', req.params.id);
+  if (!cur) return res.status(404).json({ error: 'not_found' });
+  if (!cur.checked_in_at || cur.checked_out_at) return res.status(409).json({ error: 'invalid_state' });
+  db.tx(() => {
+    db.run("UPDATE bookings SET checked_out_at=datetime('now'), status='completed' WHERE id=?", cur.id);
+    if (cur.room_type_id) db.run("UPDATE room_types SET hk_status='dirty' WHERE id=?", cur.room_type_id);
+  });
+  audit(req, 'checkout', 'booking', cur.id);
+  res.json(db.get(`${SELECT} WHERE b.id=?`, cur.id));
+});
+// extra charges (restaurant, laundry, transfers...) posted on the booking
+r.post('/:id/charges', need('bookings', 'write'), (req, res) => {
+  const cur = db.get('SELECT id,status FROM bookings WHERE id=?', req.params.id);
+  if (!cur) return res.status(404).json({ error: 'not_found' });
+  const label = String(req.body.label || '').trim().slice(0, 120), amount = Number(req.body.amount);
+  if (!label || !(amount > 0) || amount > 1e6) return res.status(400).json({ error: 'invalid_charge' });
+  if (cur.status === 'cancelled') return res.status(409).json({ error: 'invalid_state' });
+  const info = db.run('INSERT INTO charges(booking_id,label,amount) VALUES (?,?,?)', cur.id, label, Math.round(amount * 100) / 100);
+  audit(req, 'charge', 'booking', cur.id);
+  res.status(201).json(db.get('SELECT * FROM charges WHERE id=?', info.lastInsertRowid));
+});
+r.delete('/:id/charges/:cid', need('bookings', 'write'), (req, res) => {
+  db.run('DELETE FROM charges WHERE id=? AND booking_id=?', req.params.cid, req.params.id);
+  audit(req, 'charge:delete', 'booking', Number(req.params.id));
+  res.json({ ok: true });
 });
 r.delete('/:id', need('bookings', 'write'), (req, res) => {
   if (req.user.role !== 'admin') return res.status(403).json({ error: 'forbidden' });

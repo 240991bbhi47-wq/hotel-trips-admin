@@ -1,8 +1,12 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hotels & Trips</title>
 <link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/site/site.css"></head>
-<body><header class="sh"><div class="brand2" id="brand"></div><nav><a href="#hotels" id="n1"></a><a href="#trips" id="n2"></a></nav><button class="lang" id="lg"></button></header>
-<section class="hero"><h1 id="h1"></h1><p id="h2"></p></section>
-<main class="wrap"><h2 id="t1"></h2><div class="grid hotel-cards" id="hotels"></div><h2 id="t2" style="margin-top:32px"></h2><div class="grid hotel-cards" id="trips"></div></main>
+<body><header class="sh"><div class="brand2" id="brand"></div><nav><a href="#hotels" id="n1"></a><a href="#trips" id="n2"></a><a href="#reviews" id="n3"></a></nav><button class="lang" id="acc"></button><button class="lang" id="lg"></button></header>
+<section class="acc" id="account" hidden></section>
+<section class="hero"><div class="hero-in"><div class="pill hero-tag" id="htag"></div><h1 id="h1"></h1><p id="h2"></p>
+<form class="searchbar" id="sb"><div class="sf"><label id="lin"></label><input type="date" name="check_in" required></div><div class="sf"><label id="lout"></label><input type="date" name="check_out" required></div><div class="sf"><label id="lgu"></label><input type="number" name="guests" min="1" max="12" value="2"></div><button class="btn gold" id="sbtn"></button></form></div></section>
+<main class="wrap"><h2 id="t1"></h2><div class="grid hotel-cards" id="hotels"></div><h2 id="t2" style="margin-top:36px"></h2><div class="grid hotel-cards" id="trips"></div>
+<h2 id="t3" style="margin-top:36px"></h2><div class="grid rev-cards" id="reviews"></div></main>
+<footer class="sfoot" id="foot"></footer>
 <div id="toast" class="toast" hidden></div>
 <script src="/js/config.js"></script><script src="/js/core.js"></script><script src="/site/site.js"></script></body></html>
