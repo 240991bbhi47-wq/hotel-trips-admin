@@ -1,0 +1,17 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 1280, height: 900 } });
+p.on('pageerror', e => console.log('PAGEERROR', e.message));
+await p.addInitScript(() => localStorage.setItem('lang', 'ar'));
+await p.goto('http://localhost:3000/');
+await p.fill('input[name=email]', 'admin@example.com'); await p.fill('input[name=password]', 'Demo@12345'); await p.click('button.btn');
+await p.waitForSelector('.sidebar'); await p.goto('http://localhost:3000/#/bookings'); await p.reload();
+await p.click('#add'); await p.waitForSelector('#bf');
+await p.selectOption('select[name=customer_id]', { index: 1 });
+await p.waitForTimeout(800);
+await p.screenshot({ path: '/downloads/s4-modal.png' });
+await p.click('#sv'); await p.waitForTimeout(800);
+console.log('rows after create:', await p.locator('tbody tr').count());
+await p.locator('tbody tr').first().click(); await p.waitForSelector('.modal');
+await p.screenshot({ path: '/downloads/s4-detail.png' });
+await b.close();

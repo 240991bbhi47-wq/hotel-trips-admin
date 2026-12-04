@@ -20,6 +20,14 @@ r.get('/', need('bookings', 'read'), (req, res) => {
   if (req.query.q) { w.push('(b.ref LIKE ? OR c.name LIKE ? OR c.phone LIKE ?)'); const q = `%${req.query.q}%`; p.push(q, q, q); }
   res.json(db.all(`${SELECT} ${w.length ? 'WHERE ' + w.join(' AND ') : ''} ORDER BY b.id DESC LIMIT 500`, ...p));
 });
+// price + availability preview for the booking form
+r.post('/quote', need('bookings', 'read'), (req, res) => {
+  const b = req.body || {};
+  try {
+    const total = priceBooking({ ...b, status: 'pending' }, Number(b.exclude_id || 0));
+    res.json({ ok: true, total });
+  } catch (e) { if (e.status) return res.json({ ok: false, error: e.error }); throw e; }
+});
 r.get('/:id', need('bookings', 'read'), (req, res) => {
   const b = db.get(`${SELECT} WHERE b.id=?`, req.params.id);
   if (!b) return res.status(404).json({ error: 'not_found' });
