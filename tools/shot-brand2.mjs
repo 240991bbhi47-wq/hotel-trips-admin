@@ -1,0 +1,10 @@
+import { chromium } from 'playwright-core';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const p = await b.newPage({ viewport: { width: 1000, height: 900 }, deviceScaleFactor: 2 });
+p.on('pageerror', e => console.log('ERR', e.message));
+await p.goto('file:///tmp/brand/inapp.html');
+await p.evaluate(() => document.fonts.ready);
+await p.waitForTimeout(500);
+await p.screenshot({ path: '/downloads/logo-inapp.png', fullPage: true });
+await b.close();
+console.log('shot ok');

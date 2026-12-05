@@ -36,6 +36,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topbar{display:flex;align-items:center;gap:10px;padding:12px 24px;background:rgba(255,255,255,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
 .topbar h1{font-size:19px;margin:0;flex:1;font-weight:800}
 .burger{display:none}
+
+.topmark{display:none;color:#14191b}
 .content{padding:26px;max-width:1300px;width:100%;animation:pageIn .32s cubic-bezier(.3,.7,.3,1)}
 @keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -109,6 +111,21 @@ tbody tr:last-child td{border-bottom:0}
 
 /* login */
 .login-wrap{min-height:100vh;display:grid;grid-template-columns:1.15fr 1fr;align-items:stretch}
+
+/* brand kit - Nilo */
+@font-face{font-family:'Nilo Serif';src:url('/fonts/Cinzel-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Nilo Sans';src:url('/fonts/Poppins-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+.brand{gap:0;padding:2px 8px 18px}
+.lockup{display:flex;align-items:center;gap:12px;min-width:0;color:#f6f1e6}
+.lockup .logo{width:32px;height:32px;flex:0 0 32px;display:block}
+.lockup .bn{display:flex;flex-direction:column;line-height:1.05;min-width:0}
+.lockup .bn b{font-family:'Nilo Serif',Georgia,'Times New Roman',serif;font-weight:500;font-size:16px;color:inherit;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase;white-space:nowrap}
+.lockup .bn span{font-family:'Nilo Sans',system-ui,sans-serif;font-weight:500;font-size:7.5px;letter-spacing:.3em;color:#9faea6;margin-top:4px;margin-inline-end:-.3em;direction:ltr;white-space:nowrap}
+.brandhero{margin-bottom:20px}
+.brandhero .lockup{gap:16px}
+.brandhero .lockup .logo{width:58px;height:58px;flex:0 0 58px}
+.brandhero .lockup .bn b{font-size:27px}
+.brandhero .lockup .bn span{font-size:9px;margin-top:6px;color:#a8b8b0}
 .login-hero{background:linear-gradient(150deg,var(--side1),var(--side2) 55%,#0d7d74 140%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:48px;position:relative;overflow:hidden}
 .login-hero::before,.login-hero::after{content:'';position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.09)}
 .login-hero::before{width:420px;height:420px;top:-140px;inset-inline-end:-120px}
@@ -167,6 +184,10 @@ tbody tr:last-child td{border-bottom:0}
  [dir=rtl] .sidebar{transform:translateX(100%)}
  .sidebar.open{transform:none!important}
  .burger{display:inline-block}
+ .topmark{display:block;width:28px;height:28px;flex:0 0 28px}
+ .topmark svg{width:28px;height:28px;border-radius:8px;display:block}
+ .ttl{min-width:0}
+ .ttl h1{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .content{padding:16px 14px 30px}.topbar{padding:10px 14px}
  .two{grid-template-columns:1fr}
  .kpis{grid-template-columns:1fr 1fr;gap:10px}

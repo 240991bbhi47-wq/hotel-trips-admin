@@ -1,7 +1,7 @@
 {
   "name": "hotel-trips-admin",
   "version": "1.0.0",
-  "description": "Hotels & tours admin system (Node.js, Express, SQLite)",
+  "description": "Nilo - hotels and tours admin system (Node.js, Express, SQLite)",
   "main": "index.js",
   "scripts": {
     "start": "node server/index.js",

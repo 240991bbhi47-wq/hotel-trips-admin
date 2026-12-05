@@ -1,6 +1,12 @@
-# Hotels & Trips Admin
+# Nilo
+
+<img src="public/brand/icon-512.png" width="88" align="left" hspace="14" alt="Nilo logo">
 
 Full-stack admin system for hotels and tour operators (Arabic / English, responsive, light and dark mode), plus a small customer booking site that uses the same database.
+
+The mark is a serif monogram N drawn inside a hairline frame, in ink on light surfaces and ivory on dark ones; the wordmark sets NILO in Cinzel with wide tracking over a small "HOTELS & TOURS" line. The app icon is the same monogram in ivory on deep pine (`#123027`). Fonts ship in `public/fonts/` (Cinzel Medium for the wordmark, Poppins Medium for the small line). Brand files live in `public/brand/` (SVG mark, favicons, app icons, light, dark and stacked lockups, web manifest). The company name on invoices and emails comes from `COMPANY_NAME` (default `Nilo`).
+
+<br clear="left">
 
 **Stack:** Node.js 22 + Express, SQLite (built-in `node:sqlite`, no native build), vanilla JS front end, Chart.js. No build step.
 

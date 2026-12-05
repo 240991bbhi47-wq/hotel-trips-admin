@@ -4,7 +4,11 @@
 .sh nav a:hover{color:var(--primary)}
 .sh nav a::after{content:'';position:absolute;bottom:-4px;inset-inline-start:0;width:0;height:2.5px;border-radius:99px;background:var(--primary);transition:width var(--tr)}
 .sh nav a:hover::after{width:100%}
-.brand2{font-weight:800;font-size:19px;background:linear-gradient(90deg,var(--primary),#12a395);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand2{display:flex;align-items:center;gap:10px;color:#14191b;cursor:pointer}
+.brand2 .logo{width:30px;height:30px;flex:0 0 30px;display:block}
+.brand2 .bt{display:flex;flex-direction:column;line-height:1.05}
+.brand2 .bt b{font-family:'Nilo Serif',Georgia,'Times New Roman',serif;font-weight:500;font-size:17px;color:#14191b;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase}
+.brand2 .bt small{font-family:'Nilo Sans',system-ui,sans-serif;font-size:7px;letter-spacing:.3em;color:#8a948f;margin-top:4px;margin-inline-end:-.3em;direction:ltr;font-weight:500}
 
 .hero{background:linear-gradient(160deg,rgba(10,28,48,.86),rgba(13,125,116,.72)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=70') center/cover;color:#fff;padding:76px 24px 88px;text-align:center;position:relative}
 .hero-in{max-width:860px;margin:0 auto;animation:rise .55s cubic-bezier(.3,.8,.3,1) both}
@@ -109,3 +113,13 @@
 [data-theme=dark] .chat .quick button{background:#0c1526}
 @media(max-width:600px){.chat{inset-inline:10px;width:auto;bottom:78px;height:70vh}.chat-fab{padding:12px 15px}}
 @media(prefers-reduced-motion:reduce){.chat,.chat .msg{animation:none}.chat-fab .badge-dot{animation:none}}
+
+/* brand header on small screens: mark + name, keep the language buttons on one row */
+@media(max-width:640px){
+  .sh{gap:10px;padding:11px 14px;flex-wrap:nowrap}
+  .sh nav{display:none}
+  .brand2{margin-inline-end:auto}
+  .brand2 .logo{width:26px;height:26px;flex:0 0 26px}
+  .brand2 .bt b{font-size:15px}
+  .sh .lang{white-space:nowrap}
+}
