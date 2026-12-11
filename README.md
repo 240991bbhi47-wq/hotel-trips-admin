@@ -24,7 +24,18 @@ Demo users (delete or change them before real use): `admin@example.com`, `agent@
 
 `npm run seed` only fills an empty database. On a database that already has users it stops and asks for `--force`, so re-running it never duplicates data.
 
+### On a phone from GitHub (Codespaces)
+
+The repo carries a dev container (`.devcontainer/devcontainer.json`), so GitHub can run the whole app for you in the browser - no install on the phone.
+
+1. Open the repo on github.com, tap **Code -> Codespaces -> Create codespace on main**.
+2. Wait for the container; it installs the packages and seeds the demo data by itself.
+3. The server starts on port 3000 and the preview opens by itself; if not, open the **Ports** tab and tap the forwarded address.
+
+That address works in the phone browser and can be shown to other people. It is private to your GitHub account until you change the port visibility, and it stops when the codespace stops. Codespaces has a free monthly quota on a personal account; stop the codespace when you are done so it does not keep using it.
+
 ### On a phone (Termux)
+
 
 ```bash
 pkg install nodejs-lts          # Node 22.5 or newer is required (node:sqlite)
