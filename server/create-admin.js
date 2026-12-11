@@ -1,3 +1,4 @@
+require('./env');
 // usage: node server/create-admin.js "Name" email password
 const bcrypt = require('bcryptjs'); const db = require('./db');
 const [name, email, password] = process.argv.slice(2);

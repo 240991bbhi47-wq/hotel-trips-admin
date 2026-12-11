@@ -1,3 +1,4 @@
+require('./env');
 // Demo data. WARNING: demo passwords are public - change them (or delete these users) before real use.
 const bcrypt = require('bcryptjs');
 const db = require('./db');

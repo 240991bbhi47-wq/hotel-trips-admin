@@ -1,3 +1,4 @@
+require('./env');
 // usage: node server/backup.js  -> writes backups/app-YYYY-MM-DD.db (keeps last 14)
 const fs = require('fs'); const path = require('path'); const db = require('./db');
 const dir = path.join(__dirname, '..', 'backups'); fs.mkdirSync(dir, { recursive: true });

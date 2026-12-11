@@ -1,3 +1,4 @@
+require('./env');
 const { DatabaseSync } = require('node:sqlite');
 const fs = require('fs');
 const path = require('path');
