@@ -44,6 +44,8 @@ Windows notes:
 - The first start may raise a Windows Firewall prompt. Allow it on private networks if you want to open the site from another device on the same Wi-Fi; it is not needed for localhost.
 - If port 3000 is already taken, put `PORT=3100` in `.env` (or run `set PORT=3100` in the Command Prompt, `$env:PORT=3100` in PowerShell) and open that port instead.
 - Keep the terminal open while the app runs; closing it or pressing `Ctrl+C` stops the server.
+- If PowerShell refuses to run `npm` ("running scripts is disabled on this system"), either run the commands in the Command Prompt, or allow local scripts once with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+- Keep the project folder outside OneDrive, Dropbox and other sync folders. They lock the SQLite files while they sync, which shows up as random "database is locked" errors.
 
 `npm run seed` only fills an empty database. On a database that already has users it stops and asks for `--force`, so re-running it never duplicates data.
 
