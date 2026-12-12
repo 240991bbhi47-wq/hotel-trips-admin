@@ -1,5 +1,12 @@
 require('./env');
-const { DatabaseSync } = require('node:sqlite');
+let DatabaseSync;
+try {
+  ({ DatabaseSync } = require('node:sqlite'));
+} catch {
+  console.error('This app needs the built-in node:sqlite module, which is available without a flag from Node 22.13 and in Node 24 / 26.');
+  console.error('You are running Node ' + process.version + '. Install Node 24 LTS (or 22.13+) from https://nodejs.org and run the command again.');
+  process.exit(1);
+}
 const fs = require('fs');
 const path = require('path');
 

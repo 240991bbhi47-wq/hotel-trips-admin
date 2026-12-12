@@ -8,7 +8,8 @@
     "seed": "node server/seed.js",
     "create-admin": "node server/create-admin.js",
     "backup": "node server/backup.js",
-    "test": "node --test test/api.test.js"
+    "test": "node --test test/api.test.js",
+    "dev": "node --watch server/index.js"
   },
   "keywords": [],
   "author": "",
@@ -25,7 +26,7 @@
     "nodemailer": "^10.6.3"
   },
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "devDependencies": {
     "playwright-core": "^1.65.2"

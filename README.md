@@ -22,6 +22,29 @@ npm test                 # API tests (roles, overbooking, pricing, payments, cre
 
 Demo users (delete or change them before real use): `admin@example.com`, `agent@example.com`, `accountant@example.com`, password `Demo@12345`.
 
+### On a computer (VS Code, Windows or macOS)
+
+1. Install **Node 24 LTS** (or 22.13 or newer) from nodejs.org. The app uses the SQLite that ships inside Node, so there is no database server to install and nothing to compile.
+2. Get the project onto the machine: `git clone https://github.com/240991bbhi47-wq/hotel-trips-admin.git`, or open the folder you already have. In VS Code: **File -> Open Folder**.
+3. **Terminal -> New Terminal** (it opens in the project folder) and run:
+
+```bash
+npm install        # first time only
+npm run seed       # demo data, once. Skip it and use npm run create-admin instead for an empty database
+npm start
+```
+
+4. Open <http://localhost:3000> for the admin, <http://localhost:3000/site/> for the customer site. Sign in with `admin@example.com` / `Demo@12345`.
+5. `npm run dev` instead of `npm start` restarts the server on every save while you work.
+
+Windows notes:
+
+- Nothing needs a C++ compiler, Visual Studio Build Tools or Python: every dependency is pure JavaScript.
+- PowerShell and the Command Prompt both work with the commands above.
+- The first start may raise a Windows Firewall prompt. Allow it on private networks if you want to open the site from another device on the same Wi-Fi; it is not needed for localhost.
+- If port 3000 is already taken, put `PORT=3100` in `.env` (or run `set PORT=3100` in the Command Prompt, `$env:PORT=3100` in PowerShell) and open that port instead.
+- Keep the terminal open while the app runs; closing it or pressing `Ctrl+C` stops the server.
+
 `npm run seed` only fills an empty database. On a database that already has users it stops and asks for `--force`, so re-running it never duplicates data.
 
 ### On a phone from GitHub (Codespaces)
@@ -56,13 +79,15 @@ Copy `.env.example` to `.env` and edit it. The file is read automatically at sta
 |---|---|
 | `PORT` | Port to listen on, default `3000` |
 | `COMPANY_NAME` | Name printed on invoices and emails, default `وادي النيل` |
+| `COMPANY_PHONE` | Phone printed on invoices, empty by default |
 | `CURRENCY` | Currency code on invoices, default `EGP` |
 | `COOKIE_SECURE` | Set to `true` only when the site is served over HTTPS |
 | `JWT_SECRET` | Optional; otherwise generated once into `data/.jwt_secret` |
+| `DB_FILE` | Optional; database path, default `data/app.db` |
 | `COST_RATIO` | Estimated cost share used in the profit estimate, default `0.7` |
 | `SMTP_*`, `MAIL_FROM` | Customer confirmation email; leave `SMTP_HOST` empty to turn sending off |
 
-Screen currency and default dates are in `public/js/config.js`.
+Every variable the app reads is in `.env.example`, with no secrets in it. Screen currency and default dates are in `public/js/config.js`.
 
 ### Where the data lives
 
