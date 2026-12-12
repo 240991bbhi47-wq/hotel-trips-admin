@@ -1,10 +1,10 @@
-# Nilo
+# وادي النيل (Wadi El Nil)
 
-<img src="public/brand/icon-512.png" width="88" align="left" hspace="14" alt="Nilo logo">
+<img src="public/brand/icon-512.png" width="88" align="left" hspace="14" alt="Wadi El Nil logo">
 
 Full-stack admin system for hotels and tour operators (Arabic / English, responsive, light and dark mode), plus a small customer booking site that uses the same database.
 
-The mark is a serif monogram N drawn inside a hairline frame, in ink on light surfaces and ivory on dark ones; the wordmark sets NILO in Cinzel with wide tracking over a small "HOTELS & TOURS" line. The app icon is the same monogram in ivory on deep pine (`#123027`). Fonts ship in `public/fonts/` (Cinzel Medium for the wordmark, Poppins Medium for the small line). Brand files live in `public/brand/` (SVG mark, favicons, app icons, light, dark and stacked lockups, web manifest). The company name on invoices and emails comes from `COMPANY_NAME` (default `Nilo`).
+The mark is a serif monogram N drawn inside a hairline frame, in ink on light surfaces and ivory on dark ones; the wordmark sets Wadi El Nil in Cinzel (Arabic وادي النيل in Amiri) with wide tracking over a small "HOTELS & TOURS" line. The app icon is the same monogram in ivory on deep pine (`#123027`). Fonts ship in `public/fonts/` (Cinzel Medium for the Latin wordmark, Amiri for the Arabic one, Poppins Medium for the small line). Brand files live in `public/brand/` (SVG mark, favicons, app icons, light, dark and stacked lockups, web manifest). The company name on invoices and emails comes from `COMPANY_NAME` (default `وادي النيل`).
 
 <br clear="left">
 
@@ -55,7 +55,7 @@ Copy `.env.example` to `.env` and edit it. The file is read automatically at sta
 | Variable | What it does |
 |---|---|
 | `PORT` | Port to listen on, default `3000` |
-| `COMPANY_NAME` | Name printed on invoices and emails, default `Nilo` |
+| `COMPANY_NAME` | Name printed on invoices and emails, default `وادي النيل` |
 | `CURRENCY` | Currency code on invoices, default `EGP` |
 | `COOKIE_SECURE` | Set to `true` only when the site is served over HTTPS |
 | `JWT_SECRET` | Optional; otherwise generated once into `data/.jwt_secret` |

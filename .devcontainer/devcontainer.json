@@ -1,11 +1,11 @@
 {
-  "name": "Nilo",
+  "name": "Wadi El Nil",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
   "postCreateCommand": "npm install --omit=dev && npm run seed",
   "postStartCommand": "npm start",
   "forwardPorts": [3000],
   "portsAttributes": {
-    "3000": { "label": "Nilo", "onAutoForward": "openPreview" }
+    "3000": { "label": "Wadi El Nil", "onAutoForward": "openPreview" }
   },
   "customizations": {
     "vscode": { "settings": { "terminal.integrated.defaultProfile.linux": "bash" } }

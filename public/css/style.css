@@ -112,19 +112,22 @@ tbody tr:last-child td{border-bottom:0}
 /* login */
 .login-wrap{min-height:100vh;display:grid;grid-template-columns:1.15fr 1fr;align-items:stretch}
 
-/* brand kit - Nilo */
+/* brand kit - Wadi El Nil */
 @font-face{font-family:'Nilo Serif';src:url('/fonts/Cinzel-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Nilo Serif Ar';src:url('/fonts/Amiri-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
 @font-face{font-family:'Nilo Sans';src:url('/fonts/Poppins-Medium.ttf') format('truetype');font-weight:500;font-display:swap}
 .brand{gap:0;padding:2px 8px 18px}
 .lockup{display:flex;align-items:center;gap:12px;min-width:0;color:#f6f1e6}
 .lockup .logo{width:32px;height:32px;flex:0 0 32px;display:block}
 .lockup .bn{display:flex;flex-direction:column;line-height:1.05;min-width:0}
-.lockup .bn b{font-family:'Nilo Serif',Georgia,'Times New Roman',serif;font-weight:500;font-size:16px;color:inherit;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase;white-space:nowrap}
+.lockup .bn b{font-family:'Nilo Serif','Nilo Serif Ar',Georgia,'Times New Roman',serif;font-weight:500;font-size:16px;color:inherit;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase;white-space:nowrap}
 .lockup .bn span{font-family:'Nilo Sans',system-ui,sans-serif;font-weight:500;font-size:7.5px;letter-spacing:.3em;color:#9faea6;margin-top:4px;margin-inline-end:-.3em;direction:ltr;white-space:nowrap}
 .brandhero{margin-bottom:20px}
 .brandhero .lockup{gap:16px}
 .brandhero .lockup .logo{width:58px;height:58px;flex:0 0 58px}
 .brandhero .lockup .bn b{font-size:27px}
+[lang=ar] .lockup .bn b{font-family:'Nilo Serif Ar','Nilo Serif',serif;font-weight:400;font-size:20px;letter-spacing:0;margin-inline-end:0;text-transform:none}
+[lang=ar] .brandhero .lockup .bn b{font-size:31px}
 .brandhero .lockup .bn span{font-size:9px;margin-top:6px;color:#a8b8b0}
 .login-hero{background:linear-gradient(150deg,var(--side1),var(--side2) 55%,#0d7d74 140%);color:#fff;display:flex;flex-direction:column;justify-content:center;padding:48px;position:relative;overflow:hidden}
 .login-hero::before,.login-hero::after{content:'';position:absolute;border-radius:50%;border:1.5px solid rgba(255,255,255,.09)}

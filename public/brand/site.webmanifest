@@ -1,7 +1,7 @@
 {
-  "name": "Nilo",
-  "short_name": "Nilo",
-  "description": "Nilo - hotels and tours management",
+  "name": "وادي النيل",
+  "short_name": "وادي النيل",
+  "description": "وادي النيل - فنادق ورحلات في مصر",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#123027",

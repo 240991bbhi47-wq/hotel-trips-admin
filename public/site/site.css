@@ -7,7 +7,8 @@
 .brand2{display:flex;align-items:center;gap:10px;color:#14191b;cursor:pointer}
 .brand2 .logo{width:30px;height:30px;flex:0 0 30px;display:block}
 .brand2 .bt{display:flex;flex-direction:column;line-height:1.05}
-.brand2 .bt b{font-family:'Nilo Serif',Georgia,'Times New Roman',serif;font-weight:500;font-size:17px;color:#14191b;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase}
+.brand2 .bt b{font-family:'Nilo Serif','Nilo Serif Ar',Georgia,'Times New Roman',serif;font-weight:500;font-size:17px;color:#14191b;letter-spacing:.2em;margin-inline-end:-.2em;text-transform:uppercase}
+[lang=ar] .brand2 .bt b{font-family:'Nilo Serif Ar','Nilo Serif',serif;font-weight:400;font-size:20px;letter-spacing:0;margin-inline-end:0;text-transform:none}
 .brand2 .bt small{font-family:'Nilo Sans',system-ui,sans-serif;font-size:7px;letter-spacing:.3em;color:#8a948f;margin-top:4px;margin-inline-end:-.3em;direction:ltr;font-weight:500}
 
 .hero{background:linear-gradient(160deg,rgba(10,28,48,.86),rgba(13,125,116,.72)),url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=70') center/cover;color:#fff;padding:76px 24px 88px;text-align:center;position:relative}
@@ -121,5 +122,6 @@
   .brand2{margin-inline-end:auto}
   .brand2 .logo{width:26px;height:26px;flex:0 0 26px}
   .brand2 .bt b{font-size:15px}
+ [lang=ar] .brand2 .bt b{font-size:16px}
   .sh .lang{white-space:nowrap}
 }
