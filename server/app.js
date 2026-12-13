@@ -40,7 +40,7 @@ app.post('/api/auth/password', authenticate, (req, res) => {
 app.use('/api/public', rateLimit({ windowMs: 60 * 1000, limit: 60 }), require('./routes/public'));
 
 // ---- uploads (images) ----
-const upDir = path.join(__dirname, '..', 'data', 'uploads');
+const upDir = process.env.UPLOAD_DIR || path.join(__dirname, '..', 'data', 'uploads');
 fs.mkdirSync(upDir, { recursive: true });
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
 const upload = multer({

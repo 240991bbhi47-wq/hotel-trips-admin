@@ -1,6 +1,7 @@
 require('./env');
 // Demo data. WARNING: demo passwords are public - change them (or delete these users) before real use.
 const bcrypt = require('bcryptjs');
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'Demo@12345';
 const db = require('./db');
 const { priceBooking, newRef, today, addDays } = require('./lib');
 
@@ -19,7 +20,7 @@ db.tx(() => {
     ['Accountant', 'accountant@example.com', 'accountant', 'محاسب'],
     ['Tour Guide', 'guide@example.com', 'tour_guide', 'مرشد رحلات'],
   ])
-    db.run('INSERT INTO users(name,email,password_hash,role,job_title) VALUES (?,?,?,?,?)', n, e, bcrypt.hashSync('Demo@12345', 10), r, job);
+    db.run('INSERT INTO users(name,email,password_hash,role,job_title) VALUES (?,?,?,?,?)', n, e, bcrypt.hashSync(DEMO_PASSWORD, 10), r, job);
 
   const hotels = [
     ['Nile View Palace', 'قصر النيل', 'Cairo', 'Egypt', 5, 'photo-1566073771259-6a8506099945', 'Wifi,Pool,Spa,Breakfast'],
@@ -103,4 +104,4 @@ db.tx(() => {
   db.run("UPDATE room_types SET hk_status='dirty' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 1)");
   db.run("UPDATE room_types SET hk_status='maintenance' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 5)");
 });
-console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: Demo@12345');
+console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: ' + (process.env.DEMO_PASSWORD ? '(from DEMO_PASSWORD)' : 'Demo@12345'));

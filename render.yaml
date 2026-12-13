@@ -1,0 +1,22 @@
+# Render blueprint for the demo. Create a Blueprint in the Render dashboard and point it at
+# this repository; Render reads this file. Nothing is deployed until you do that.
+services:
+  - type: web
+    name: wadi-el-nil
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    # seed only fills an empty database, so this re-creates the demo data after each spin-down
+    startCommand: npm run seed; npm start
+    healthCheckPath: /
+    envVars:
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COMPANY_NAME
+        value: وادي النيل
+      - key: CURRENCY
+        value: EGP
+      - key: DEMO_PASSWORD
+        sync: false          # set your own demo password in the dashboard, do not commit it
+      - key: JWT_SECRET
+        generateValue: true
