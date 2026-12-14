@@ -5,7 +5,20 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD || 'Demo@12345';
 const db = require('./db');
 const { priceBooking, newRef, today, addDays } = require('./lib');
 
-if (db.get('SELECT 1 x FROM users LIMIT 1') && !process.argv.includes('--force')) { console.log('Database not empty. Use --force to add demo data anyway.'); process.exit(0); }
+// Optional separate administrator for a walkthrough. Set DOCTOR_EMAIL and DOCTOR_PASSWORD and the
+// account is created (or refreshed) on every start, so it survives restarts of a host without a
+// persistent disk. Full admin access, its own login - the manager password is never reused.
+function provisionDemoAdmin() {
+  const email = (process.env.DOCTOR_EMAIL || '').trim().toLowerCase();
+  const password = process.env.DOCTOR_PASSWORD || '';
+  if (!email || password.length < 8) return;
+  const hash = bcrypt.hashSync(password, 12);
+  const ex = db.get('SELECT id FROM users WHERE email=?', email);
+  if (ex) { db.run('UPDATE users SET password_hash=?, role=?, perms=NULL, active=1 WHERE id=?', hash, 'admin', ex.id); return; }
+  db.run('INSERT INTO users(name,email,password_hash,role,job_title) VALUES (?,?,?,?,?)',
+    'د. عرض', email, hash, 'admin', 'مدير');
+}
+if (db.get('SELECT 1 x FROM users LIMIT 1') && !process.argv.includes('--force')) { provisionDemoAdmin(); console.log('Database not empty. Use --force to add demo data anyway.'); process.exit(0); }
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = a => a[Math.floor(rnd() * a.length)];
 const img = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
@@ -105,3 +118,4 @@ db.tx(() => {
   db.run("UPDATE room_types SET hk_status='maintenance' WHERE id IN (SELECT id FROM room_types ORDER BY id LIMIT 1 OFFSET 5)");
 });
 console.log('Demo data created. Users: admin@example.com / agent@example.com / accountant@example.com  password: ' + (process.env.DEMO_PASSWORD ? '(from DEMO_PASSWORD)' : 'Demo@12345'));
+provisionDemoAdmin();
